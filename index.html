@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INFINITY QUEST — The First Conquer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            pixel: ['Silkscreen', 'monospace'],
+            retro: ['"Press Start 2P"', 'monospace'],
+          },
+          colors: {
+            lanternGold: '#f7d58b',
+            abyssDark: '#020306',
+            aetherRed: '#ff3b5c',
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="w-full h-full bg-[#020306] font-sans antialiased overflow-hidden flex flex-col justify-between">
+
+  <!-- TOP BAR: INFINITY GAUNTLET STONES, OBJECTIVE & SETTINGS GEAR -->
+  <header class="w-full px-4 pt-3 pb-1.5 flex items-center justify-between gap-2 z-20 shrink-0">
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Gauntlet Stones Pill -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-[#f7d58b]/30 shadow-lg">
+        <span class="font-pixel text-[10px] text-[#f7d58b] mr-0.5">STONES:</span>
+        <!-- Power Stone (Start Equipped) -->
+        <div id="stone-power" class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-600/40 border border-purple-400/80 text-[10px] font-pixel text-purple-200 stone-glow" title="Power Stone (Equipped)">
+          <span class="w-2 h-2 bg-[#c084fc] inline-block"></span>
+          <span>PWR</span>
+        </div>
+        <!-- Space Stone (Loki) -->
+        <div id="stone-space" class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 border border-white/15 text-[10px] font-pixel text-white/35" title="Space Stone (Defeat Loki)">
+          <span class="w-2 h-2 bg-white/20 inline-block"></span>
+          <span>SPC</span>
+        </div>
+        <!-- Reality Stone (Aether Bonus) -->
+        <div id="stone-reality" class="flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 border border-white/15 text-[10px] font-pixel text-white/35" title="Reality Stone (Aether Bonus)">
+          <span class="w-2 h-2 bg-white/20 inline-block"></span>
+          <span>RLT</span>
+        </div>
+      </div>
+
+      <!-- Objective Pill -->
+      <div id="objectivePill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#090c14]/90 border border-white/10 font-pixel text-[10px] text-[#d6e4f0]">
+        <span class="w-1.5 h-1.5 bg-[#f7d58b] inline-block"></span>
+        <span id="objectiveText">THE FIRST CONQUER &mdash; OPENING CONFRONTATION</span>
+      </div>
+    </div>
+
+    <!-- Top-Right Pixel Gear Settings & ArUco Button -->
+    <button
+      id="btnGearSettings"
+      class="relative p-2 rounded-lg bg-[#090c14]/90 hover:bg-[#111726] border border-white/15 hover:border-[#f7d58b] text-white transition-all cursor-pointer shadow-lg group"
+      title="ArUco Webcam & Game Settings"
+      aria-label="Settings and ArUco Tracking"
+    >
+      <svg class="w-5 h-5 text-white group-hover:rotate-45 transition-transform duration-200 pixelated" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M7 1h2v2h1.5l1.4-1.4 1.4 1.4L11.9 4.4V6h2v2h-2v1.6l1.4 1.4-1.4 1.4-1.4-1.4H9v2H7v-2H5.5l-1.4 1.4-1.4-1.4 1.4-1.4V8h-2V6h2V4.4L2.7 3l1.4-1.4L5.5 3H7V1zm1 4a2 2 0 100 4 2 2 0 000-4z"/>
+      </svg>
+      <span id="gearCamDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-[#090c14]"></span>
+    </button>
+  </header>
+
+  <!-- CENTER STAGE: FULL-WIDTH STRAIGHT RECTANGULAR GAME VIEWPORT (NEVER COVERED BY DIALOGUE) -->
+  <main class="flex-1 w-full min-h-0 py-1">
+    <div class="stage-frame">
+      <canvas id="gameCanvas" class="pixelated w-full h-full block"></canvas>
+      <!-- Subtle CRT scanlines & dark firelit edge vignette strictly inside the frame -->
+      <div class="pointer-events-none absolute inset-0 scanlines opacity-65"></div>
+      <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(ellipse at 50% 60%, rgba(0, 0, 0, 0) 52%, rgba(2, 3, 6, 0.68) 100%);"></div>
+    </div>
+  </main>
+
+  <!-- BOTTOM DOCK: DEDICATED SPACE BELOW THE RECTANGLE FOR DIALOGUE, BURN PROMPT & CONTROLS -->
+  <footer class="w-full h-[156px] sm:h-[164px] px-4 pb-3 pt-2 flex items-center justify-center shrink-0 z-20">
+    <!-- Idle / Gameplay Controls Hint (shown when no dialogue or burn banner is active) -->
+    <div id="dockIdleHint" class="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
+      <!-- Mobile Touch Controls -->
+      <div class="flex items-center gap-2 sm:hidden">
+        <button id="btnTouchLeft" class="w-11 h-11 rounded-lg bg-[#090c14] border border-white/20 font-pixel text-sm text-white active:bg-[#f7d58b]/30">&larr;</button>
+        <button id="btnTouchRight" class="w-11 h-11 rounded-lg bg-[#090c14] border border-white/20 font-pixel text-sm text-white active:bg-[#f7d58b]/30">&rarr;</button>
+        <button id="btnTouchJump" class="px-3.5 h-11 rounded-lg bg-[#090c14] border border-[#f7d58b]/50 font-pixel text-xs text-[#f7d58b] active:bg-[#f7d58b]/30">JUMP</button>
+      </div>
+      <p class="font-pixel text-[10px] sm:text-[11px] text-white/45 tracking-wide">
+        [A / D] or [&larr; / &rarr;] WALK &bull; [W / &uarr; / SPACE] JUMP &bull; ARUCO ID #0 TO MOVE
+      </p>
+    </div>
+
+    <!-- Power Stone Burn Action Prompt (Cleanly seated below the game rectangle) -->
+    <div id="burnActionBanner" class="hidden">
+      <button
+        id="btnIgnitePowerStone"
+        class="px-5 py-3.5 rounded-xl pixel-box-thanos font-pixel text-xs sm:text-sm text-purple-100 hover:brightness-125 transition-all cursor-pointer flex items-center gap-2.5"
+      >
+        <span class="w-3 h-3 rounded-sm bg-[#c084fc] inline-block stone-glow"></span>
+        <span>IGNITE POWER STONE &mdash; BURN THE SHIP [E / SPACE]</span>
+      </button>
+    </div>
+
+    <!-- Cinematic Dialogue Window (Cleanly seated below the game rectangle — never hides the scene!) -->
+    <div id="dialogueOverlay" class="hidden w-full flex justify-center">
+      <div id="dialogueCard" class="pixel-box-thanos w-full max-w-3xl rounded-xl px-4 py-3 sm:px-5 sm:py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 pb-1.5 border-b border-white/15">
+          <span id="dialogueSpeaker" class="px-2.5 py-0.5 rounded border font-pixel text-[10px] sm:text-[11px]">
+            THANOS
+          </span>
+          <span id="dialogueSubtitle" class="font-pixel text-[9px] sm:text-[10px] text-white/60">
+            THE MAD TITAN
+          </span>
+        </div>
+        <p id="dialogueText" class="font-pixel text-[11px] sm:text-xs text-white leading-relaxed mb-2.5"></p>
+        <div class="flex items-center justify-between gap-3 pt-1.5 border-t border-white/10">
+          <span class="font-pixel text-[9px] text-white/45">
+            Click, press [SPACE / ENTER], or show ArUco #1
+          </span>
+          <button id="dialogueContinueBtn" class="px-4 py-1.5 rounded-lg bg-purple-400 text-[#020306] font-pixel text-[11px] font-bold hover:brightness-110 transition-all cursor-pointer">
+            CONTINUE &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SETTINGS & ARUCO DRAWER -->
+  <div
+    id="settingsDrawer"
+    class="hidden fixed top-14 right-4 z-30 w-80 sm:w-96 max-h-[80vh] overflow-y-auto rounded-xl pixel-box p-4 text-xs"
+  >
+    <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-white/15">
+      <span class="font-pixel text-xs text-[#f7d58b]">THE FIRST CONQUER &bull; ARUCO</span>
+      <button id="btnCloseSettings" class="font-pixel text-xs text-white/60 hover:text-white px-1.5 cursor-pointer">[X]</button>
+    </div>
+
+    <!-- ArUco Webcam Toggle -->
+    <div class="space-y-2.5 mb-3.5">
+      <div class="flex items-center justify-between">
+        <span class="font-pixel text-[11px] text-white/90">ARUCO WEBCAM TRACKER</span>
+        <button
+          id="btnToggleAruco"
+          class="px-2.5 py-1 rounded bg-[#1b2638] hover:bg-[#27364f] border border-[#f7d58b]/60 font-pixel text-[10px] text-[#f7d58b] cursor-pointer"
+        >
+          ENABLE CAM
+        </button>
+      </div>
+
+      <!-- Compact Webcam Preview -->
+      <div id="arucoPipContainer" class="hidden rounded-lg overflow-hidden border border-white/20 bg-black p-1">
+        <div class="flex justify-between text-[9px] font-pixel text-[#f7d58b] px-1 pb-1">
+          <span>DICT_4X4_50</span>
+          <span id="arucoTrackState">SCANNING...</span>
+        </div>
+        <div class="relative w-full aspect-[4/3] bg-black rounded overflow-hidden">
+          <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+          <canvas id="arucoOverlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+        </div>
+      </div>
+
+      <!-- Printable / Scannable Markers 0-3 -->
+      <div class="grid grid-cols-4 gap-1.5 pt-1">
+        <div class="bg-white p-1.5 rounded flex flex-col items-center">
+          <canvas id="markerCanvas0" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <span class="font-pixel text-[8px] text-black font-bold">ID 0: MOVE</span>
+        </div>
+        <div class="bg-white p-1.5 rounded flex flex-col items-center">
+          <canvas id="markerCanvas1" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <span class="font-pixel text-[8px] text-black font-bold">ID 1: GO/1</span>
+        </div>
+        <div class="bg-white p-1.5 rounded flex flex-col items-center">
+          <canvas id="markerCanvas2" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <span class="font-pixel text-[8px] text-black font-bold">ID 2: OPT 2</span>
+        </div>
+        <div class="bg-white p-1.5 rounded flex flex-col items-center">
+          <canvas id="markerCanvas3" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <span class="font-pixel text-[8px] text-black font-bold">ID 3: OPT 3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio & Actions Footer -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/15">
+      <button id="btnDownloadSheet" class="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 font-pixel text-[10px] text-white cursor-pointer">
+        SAVE PNG
+      </button>
+      <button id="btnSound" class="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 font-pixel text-[10px] text-[#f7d58b] cursor-pointer">
+        AUDIO: ON
+      </button>
+      <button id="btnQuickRestart" class="px-2.5 py-1.5 rounded bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 font-pixel text-[10px] text-rose-200 cursor-pointer">
+        RESTART
+      </button>
+    </div>
+    <p class="mt-2.5 font-pixel text-[9px] text-white/55 leading-relaxed">
+      CONTROLS: [A/D] or [&larr;/&rarr;] Walk &bull; [W/Up/Space] Jump &bull; [E/Enter] Action &bull; [1/2/3] Quiz
+    </p>
+  </div>
+
+  <!-- LOKI & AETHER PIXEL TRIVIA MODAL -->
+  <div id="quizModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/70 backdrop-blur-[2px]">
+    <div id="quizCard" class="pixel-box w-full max-w-xl rounded-xl p-5 sm:p-6 transition-all">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-white/15">
+        <span id="quizSpeakerTag" class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 font-pixel text-[10px] text-emerald-300">
+          LOKI &mdash; GOD OF MISCHIEF
+        </span>
+        <div class="flex items-center gap-3 font-pixel text-[10px]">
+          <span id="quizProgressTag" class="text-sky-300">QUESTION 1 OF 2</span>
+          <span id="quizRewardTag" class="text-[#f7d58b]">REWARD: SPACE STONE</span>
+        </div>
+      </div>
+
+      <p id="quizQuestionText" class="font-pixel text-xs sm:text-sm text-white leading-relaxed mb-4"></p>
+
+      <div id="quizOptionsContainer" class="grid grid-cols-1 gap-2 mb-4"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+        <p id="quizFeedbackText" class="font-pixel text-[10px] text-white/70 flex-1">
+          Click an option, press [1/2/3], or show ArUco Marker #1, #2, #3
+        </p>
+        <button id="quizActionBtn" class="hidden px-4 py-2 rounded-lg bg-[#f7d58b] text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
+          CONTINUE &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAGE COMPLETE OVERLAY (Clean UI — handoff state persists silently under the hood) -->
+  <div id="endOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#020306]/88 backdrop-blur-sm">
+    <div class="pixel-box-space max-w-lg w-full rounded-xl p-6 sm:p-7 text-center">
+      <div class="inline-block px-2.5 py-1 rounded bg-sky-500/20 border border-sky-400/60 font-pixel text-[10px] text-sky-300 mb-3">
+        WARP COMPLETE &bull; THE FIRST CONQUER
+      </div>
+      <h2 class="font-retro text-base sm:text-lg text-[#f7d58b] mb-3 leading-snug">
+        ARRIVING AT VORMIR
+      </h2>
+      <p id="endSummaryText" class="text-xs sm:text-sm text-white/85 leading-relaxed mb-5"></p>
+
+      <div id="endStoneSummary" class="p-3.5 rounded-lg bg-white/[0.04] border border-white/15 mb-6 font-pixel text-[11px] space-y-2 text-left"></div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btnNextStage" class="hidden px-5 py-3 rounded-lg bg-sky-400 text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
+          ENTER VORMIR &rarr;
+        </button>
+        <button id="btnRestartGame" class="px-5 py-3 rounded-lg bg-[#f7d58b] text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
+          REPLAY
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Scripts (works on both file:// and HTTP) -->
+  <script defer src="js/gameState.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/aruco.js"></script>
+  <script defer src="js/stage1-data.js"></script>
+  <script defer src="js/stage1-renderer.js"></script>
+  <script defer src="js/stage1-game.js"></script>
+</body>
+</html>
