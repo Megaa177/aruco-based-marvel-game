@@ -159,34 +159,22 @@
         </button>
       </div>
 
-      <!-- Compact Webcam Preview -->
-      <div id="arucoPipContainer" class="hidden rounded-lg overflow-hidden border border-white/20 bg-black p-1">
-        <div class="flex justify-between text-[9px] font-pixel text-[#f7d58b] px-1 pb-1">
-          <span>DICT_4X4_50</span>
-          <span id="arucoTrackState">SCANNING...</span>
-        </div>
-        <div class="relative w-full aspect-[4/3] bg-black rounded overflow-hidden">
-          <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
-          <canvas id="arucoOverlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-        </div>
-      </div>
-
-      <!-- Printable / Scannable Markers 0-3 -->
+      <!-- Printable / Scannable Official OpenCV DICT_4X4_50 Markers 0-3 -->
       <div class="grid grid-cols-4 gap-1.5 pt-1">
         <div class="bg-white p-1.5 rounded flex flex-col items-center">
-          <canvas id="markerCanvas0" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <canvas id="markerCanvas0" width="60" height="60" class="pixelated block mb-1"></canvas>
           <span class="font-pixel text-[8px] text-black font-bold">ID 0: MOVE</span>
         </div>
         <div class="bg-white p-1.5 rounded flex flex-col items-center">
-          <canvas id="markerCanvas1" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <canvas id="markerCanvas1" width="60" height="60" class="pixelated block mb-1"></canvas>
           <span class="font-pixel text-[8px] text-black font-bold">ID 1: GO/1</span>
         </div>
         <div class="bg-white p-1.5 rounded flex flex-col items-center">
-          <canvas id="markerCanvas2" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <canvas id="markerCanvas2" width="60" height="60" class="pixelated block mb-1"></canvas>
           <span class="font-pixel text-[8px] text-black font-bold">ID 2: OPT 2</span>
         </div>
         <div class="bg-white p-1.5 rounded flex flex-col items-center">
-          <canvas id="markerCanvas3" width="56" height="56" class="pixelated block mb-1"></canvas>
+          <canvas id="markerCanvas3" width="60" height="60" class="pixelated block mb-1"></canvas>
           <span class="font-pixel text-[8px] text-black font-bold">ID 3: OPT 3</span>
         </div>
       </div>
@@ -207,6 +195,21 @@
     <p class="mt-2.5 font-pixel text-[9px] text-white/55 leading-relaxed">
       CONTROLS: [A/D] or [&larr;/&rarr;] Walk &bull; [W/Up/Space] Jump &bull; [E/Enter] Action &bull; [1/2/3] Quiz
     </p>
+  </div>
+
+  <!-- FLOATING LIVE ARUCO WEBCAM HUD (Visible while playing so you can aim Marker #0 easily!) -->
+  <div
+    id="arucoFloatingPip"
+    class="hidden fixed top-14 right-4 z-25 w-56 sm:w-64 rounded-xl pixel-box p-1.5 shadow-2xl"
+  >
+    <div class="flex items-center justify-between text-[9px] font-pixel text-[#f7d58b] px-1 pb-1">
+      <span id="arucoTrackState" class="text-emerald-300">SCANNING...</span>
+      <button id="btnStopCamPip" class="text-white/60 hover:text-rose-300 cursor-pointer">[OFF]</button>
+    </div>
+    <div class="relative w-full aspect-[4/3] bg-black rounded-lg overflow-hidden border border-white/15">
+      <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover scale-x-[-1]"></video>
+      <canvas id="arucoOverlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+    </div>
   </div>
 
   <!-- LOKI & AETHER PIXEL TRIVIA MODAL -->

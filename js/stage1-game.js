@@ -683,9 +683,9 @@
       }
 
       if (marker && marker.id === 0) {
-        if (marker.normX < 0.38) moveDir = -1;
-        else if (marker.normX > 0.62) moveDir = 1;
-        if (marker.normY < 0.32) wantsJump = true;
+        if (marker.normX < 0.40) moveDir = -1;
+        else if (marker.normX > 0.60) moveDir = 1;
+        if (marker.normY < 0.26) wantsJump = true;
       }
 
       thanos.vx = moveDir * thanos.speed;
@@ -852,7 +852,11 @@
     settingsDrawer.classList.add('hidden');
   });
   document.getElementById('btnToggleAruco').addEventListener('click', async () => {
-    await ARUCO.toggle();
+    const started = await ARUCO.toggle();
+    if (started) settingsDrawer.classList.add('hidden');
+  });
+  document.getElementById('btnStopCamPip').addEventListener('click', () => {
+    ARUCO.stop();
   });
   document.getElementById('btnSound').addEventListener('click', (e) => {
     const muted = AUDIO.toggleMute();
