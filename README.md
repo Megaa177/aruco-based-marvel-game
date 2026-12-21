@@ -8,7 +8,7 @@ A 2D pixel-art, ArUco-marker-controlled MCU adventure where you play as **Thanos
 3. **Stage 3 — Titan**: Confront **Doctor Strange** (requires the Reality Stone; if missed in Stage 1, triggers a rollback clue to unlock it).
 4. **Stage 4 — Wakanda**: Mind Stone trial with **Vision**.
 
-Current assignment includes Stage 1 only. It demonstrated the use of ArUco markers for gameplay.
+Current assignment includes Stage 1 only. It demonstrates the use of ArUco markers for gameplay.
 
 ## Running Stage 1
 Open [index.html](index.html) directly in a browser, or run any local static server:
@@ -33,7 +33,7 @@ Then visit `http://localhost:8000`.
     - **ID #2**: Option 2
     - **ID #3**: Option 3
 
-## Stage 2 Handoff Contract (For Teammates)
+## Stage 2 Handoff
 When Thanos completes the Space Stone warp at the end of Stage 1, `js/gameState.js` persists the player's collected stones in three ways:
 
 1. **`localStorage` (`infinity_quest_state_v1`)**:
