@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * THE FIRST CONQUER — APPROVED DIALOGUES & MCU QUESTIONS
+ * THE FIRST CONQUER (STANDALONE EDITION) — DIALOGUES & 5 MCU QUESTIONS
  * ============================================================================
  */
 window.STAGE1_DATA = {
@@ -18,7 +18,7 @@ window.STAGE1_DATA = {
       subtitle: 'GOD OF MISCHIEF — HOLDER OF THE TESSERACT',
       theme: 'loki',
       cameraTarget: 'loki',
-      text: '"Impressive speech, Titan. Truly. Though if you want the Space Stone, brute force won\'t suffice. Prove you actually know the history of the power you crave — answer two trials, or leave empty-handed."',
+      text: '"Impressive speech, Titan. Truly. Though if you want the Space Stone, brute force won\'t suffice. Prove you know this universe — answer four trials, and let your score decide your fate."',
       cta: 'CONTINUE →'
     },
     {
@@ -35,8 +35,38 @@ window.STAGE1_DATA = {
     {
       speaker: 'LOKI — GOD OF MISCHIEF',
       badgeClass: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300',
-      progress: 'QUESTION 1 OF 2',
-      reward: 'REWARD: SPACE STONE',
+      progress: 'QUESTION 1 OF 4 (EASY)',
+      reward: '+1 SCORE',
+      prompt: '"Let us start simple, Titan. Which glowing purple Infinity Stone is already resting on your gauntlet right now?"',
+      options: [
+        'The Power Stone',
+        'The Time Stone',
+        'The Soul Stone'
+      ],
+      correctIndex: 0,
+      onCorrectFeedback: '"Even a brute knows his own jewelry. Let\'s see if you know my family."',
+      onWrongFeedback: '"Seriously? It is literally glowing purple on your hand! Moving on..."'
+    },
+    {
+      speaker: 'LOKI — GOD OF MISCHIEF',
+      badgeClass: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300',
+      progress: 'QUESTION 2 OF 4 (EASY)',
+      reward: '+1 SCORE',
+      prompt: '"Another easy one. Who is my thunder-wielding Asgardian brother who normally carries the hammer Mjolnir?"',
+      options: [
+        'Iron Man',
+        'Thor',
+        'Captain America'
+      ],
+      correctIndex: 1,
+      onCorrectFeedback: '"Correct. Now let us move past warm-ups to real history."',
+      onWrongFeedback: '"Wrong — it is Thor, God of Thunder! Brace yourself for the real trials."'
+    },
+    {
+      speaker: 'LOKI — GOD OF MISCHIEF',
+      badgeClass: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300',
+      progress: 'QUESTION 3 OF 4',
+      reward: '+1 SCORE',
       prompt: '"Before I hand over the Tesseract, prove you know its past. Which villain was banished across the universe after grabbing the Tesseract with his bare hands during World War II?"',
       options: [
         'Red Skull',
@@ -44,14 +74,14 @@ window.STAGE1_DATA = {
         'Ronan the Accuser'
       ],
       correctIndex: 0,
-      onCorrectFeedback: '"Hmph... not merely a mindless brute after all. One more, Titan."',
-      onWrongFeedback: '"Wrong. The God of Mischief does not yield to amateurs. Try again from the beginning."'
+      onCorrectFeedback: '"Hmph... not merely a mindless brute after all. One last trial, Titan."',
+      onWrongFeedback: '"Wrong — it was Red Skull! One final question remains."'
     },
     {
       speaker: 'LOKI — GOD OF MISCHIEF',
       badgeClass: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300',
-      progress: 'QUESTION 2 OF 2',
-      reward: 'REWARD: SPACE STONE',
+      progress: 'QUESTION 4 OF 4',
+      reward: '+1 SCORE',
       prompt: '"When you sent me to invade New York in 2012, I wielded a glowing blue scepter. Which Infinity Stone was actually hidden inside it?"',
       options: [
         'The Space Stone',
@@ -59,8 +89,8 @@ window.STAGE1_DATA = {
         'The Soul Stone'
       ],
       correctIndex: 1,
-      onCorrectFeedback: 'Both trials conquered! Loki staggers back, dropping the Tesseract...',
-      onWrongFeedback: '"Wrong. The God of Mischief does not yield to amateurs. Try again from the beginning."'
+      onCorrectFeedback: '"Impressive... you truly know the Stones. My trial is finished."',
+      onWrongFeedback: '"Wrong — the blue scepter hid the Mind Stone! My trial is finished."'
     }
   ],
 
@@ -76,10 +106,10 @@ window.STAGE1_DATA = {
     },
     {
       speaker: 'THANOS',
-      subtitle: 'SPACE STONE ACQUIRED',
+      subtitle: 'THE MAD TITAN',
       theme: 'space',
       cameraTarget: 'thanos',
-      text: '"No resurrections this time. Two down."',
+      text: '"No resurrections this time. Now to clear this wreck."',
       cta: 'READY THE POWER STONE →'
     }
   ],
@@ -96,15 +126,15 @@ window.STAGE1_DATA = {
     speaker: 'THE AETHER',
     subtitle: 'CRIMSON LIGHT IN THE VOID',
     theme: 'aether',
-    text: '"Wait, Titan... before you tear space open. Reality does not bow to strength alone — only to those who see past illusion. Answer my trick, and the crimson tide is yours. Fail, and move on blind."',
+    text: '"Wait, Titan... before you claim victory. Reality does not bow to strength alone — only to those who see past illusion. Answer my final bonus question to claim the Reality Stone and boost your score."',
     cta: 'ANSWER BONUS QUESTION →'
   },
 
   AETHER_QUESTION: {
-    speaker: 'THE AETHER — EDGE OF THE VOID',
+    speaker: 'THE AETHER — FINAL BONUS',
     badgeClass: 'bg-rose-500/25 border-rose-400/60 text-rose-300',
-    progress: 'BONUS TRICK QUESTION',
-    reward: 'BONUS: REALITY STONE',
+    progress: 'BONUS QUESTION (5 OF 5)',
+    reward: 'BONUS: REALITY STONE (+1)',
     prompt: '"A trick of reality, Titan. After the Dark Elves were defeated, Asgard refused to keep me in Odin\'s vault beside the Tesseract. Instead, who did they entrust me to on Knowhere?"',
     options: [
       'The Grandmaster',
@@ -117,17 +147,17 @@ window.STAGE1_DATA = {
   AETHER_OUTCOME: {
     correct: {
       speaker: 'THE AETHER',
-      subtitle: 'REALITY STONE ACQUIRED (BONUS)',
+      subtitle: 'REALITY STONE ACQUIRED (+1 SCORE)',
       theme: 'aether',
-      text: '"Sharp eyes, Titan. Illusion cannot fool you — the Reality Stone bends to your will. Now warp forward... Vormir awaits."',
-      cta: 'WARP TO STAGE 2 →'
+      text: '"Sharp eyes, Titan. Illusion cannot fool you — the Reality Stone bends to your will. Open the portal and see your final verdict."',
+      cta: 'FINISH QUEST →'
     },
     wrong: {
       speaker: 'THE AETHER',
       subtitle: 'ILLUSION UNBROKEN — REALITY STONE MISSED',
       theme: 'aether',
-      text: '"Deceived — just as reality intended. I slip beyond your grasp for now. Go on to Vormir... you will learn soon enough what it costs to face what waits ahead without me."',
-      cta: 'WARP TO STAGE 2 →'
+      text: '"Deceived — just as reality intended. I slip beyond your grasp. Open the portal, Titan, and see your final verdict."',
+      cta: 'FINISH QUEST →'
     }
   }
 };

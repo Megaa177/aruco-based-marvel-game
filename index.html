@@ -56,6 +56,12 @@
         </div>
       </div>
 
+      <!-- Live Score Pill -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-emerald-400/35 shadow-lg">
+        <span class="font-pixel text-[10px] text-emerald-300">SCORE:</span>
+        <span id="scoreValue" class="font-pixel text-[11px] text-white font-bold">0 / 5</span>
+      </div>
+
       <!-- Objective Pill -->
       <div id="objectivePill" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#090c14]/90 border border-white/10 font-pixel text-[10px] text-[#d6e4f0]">
         <span class="w-1.5 h-1.5 bg-[#f7d58b] inline-block"></span>
@@ -246,25 +252,25 @@
     </div>
   </div>
 
-  <!-- STAGE COMPLETE OVERLAY (Clean UI — handoff state persists silently under the hood) -->
+  <!-- STANDALONE FINAL SCORE & WIN/LOSS OVERLAY -->
   <div id="endOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#020306]/88 backdrop-blur-sm">
-    <div class="pixel-box-space max-w-lg w-full rounded-xl p-6 sm:p-7 text-center">
-      <div class="inline-block px-2.5 py-1 rounded bg-sky-500/20 border border-sky-400/60 font-pixel text-[10px] text-sky-300 mb-3">
-        WARP COMPLETE &bull; THE FIRST CONQUER
+    <div id="endCard" class="pixel-box-space max-w-lg w-full rounded-xl p-6 sm:p-7 text-center">
+      <div id="endBadge" class="inline-block px-2.5 py-1 rounded bg-emerald-500/20 border border-emerald-400/60 font-pixel text-[10px] text-emerald-300 mb-3">
+        THE FIRST CONQUER &bull; COMPLETE
       </div>
-      <h2 class="font-retro text-base sm:text-lg text-[#f7d58b] mb-3 leading-snug">
-        ARRIVING AT VORMIR
+      <h2 id="endTitle" class="font-retro text-lg sm:text-xl text-[#f7d58b] mb-2 leading-snug">
+        YOU WIN!
       </h2>
+      <div id="endScoreDisplay" class="font-retro text-2xl sm:text-3xl text-white my-3">
+        5 / 5
+      </div>
       <p id="endSummaryText" class="text-xs sm:text-sm text-white/85 leading-relaxed mb-5"></p>
 
       <div id="endStoneSummary" class="p-3.5 rounded-lg bg-white/[0.04] border border-white/15 mb-6 font-pixel text-[11px] space-y-2 text-left"></div>
 
       <div class="flex flex-wrap items-center justify-center gap-3">
-        <button id="btnNextStage" class="hidden px-5 py-3 rounded-lg bg-sky-400 text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
-          ENTER VORMIR &rarr;
-        </button>
-        <button id="btnRestartGame" class="px-5 py-3 rounded-lg bg-[#f7d58b] text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
-          REPLAY
+        <button id="btnRestartGame" class="px-6 py-3 rounded-lg bg-[#f7d58b] text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
+          PLAY AGAIN
         </button>
       </div>
     </div>

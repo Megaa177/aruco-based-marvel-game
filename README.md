@@ -1,86 +1,33 @@
-# Infinity Quest — ArUco-Based 2D Marvel Game (OpenCV)
+# Infinity Quest: The First Conquer — Standalone OpenCV ArUco Game
 
-A 2D pixel-art, **OpenCV ArUco** (`cv2.aruco`, `DICT_4X4_50`) controlled MCU adventure where you play as **Thanos** traveling across four windows to claim the Infinity Stones.
+A standalone 2D pixel-art, **OpenCV ArUco** (`cv2.aruco`, `DICT_4X4_50`) controlled Marvel game where you play as **Thanos** aboard a burning ship wreckage.
+
+## Game Overview (Standalone Single Stage)
+- Start with the **Power Stone** equipped.
+- Walk across the fire-lit wreckage to confront **Loki** and answer **4 MCU questions** (2 easy warm-ups + 2 Marvel fan questions) to earn the **Space Stone**.
+- Defeat Loki, ignite the **Power Stone** to burn the wreckage into pitch-black space, and answer the **Aether**'s final bonus question for the **Reality Stone**.
+- Finish with a **Final Score (`0 / 5` to `5 / 5`)** and **You Win / Try Again** screen (`>= 3 / 5` wins; `5 / 5` is a Perfect Victory).
 
 ## Assignment Compliance
-- **Generation of multiple ArUco markers with unique IDs**: [generate_markers.py](generate_markers.py) and `GET /api/markers-sheet` generate official `cv2.aruco.DICT_4X4_50` markers (`ID #0`, `#1`, `#2`, `#3`) using `cv2.aruco.generateImageMarker`.
-- **Detection and identification using OpenCV**: [server.py](server.py) runs OpenCV's `cv2.aruco.ArucoDetector` (with OpenCV 4.5–5.x compatibility) on live webcam frames via `POST /api/detect-aruco`, returning subpixel corners and marker IDs.
-- **Interactive environment**: Full playable 2D game (*The First Conquer*) driven live by physical ArUco cards via webcam (with keyboard fallback).
+- **Generation of multiple ArUco markers with unique IDs**: [generate_markers.py](generate_markers.py) and `GET /api/markers-sheet` generate official `cv2.aruco.DICT_4X4_50` markers (`ID #0`–`#3`) using `cv2.aruco.generateImageMarker`.
+- **Detection and identification using OpenCV**: [server.py](server.py) runs OpenCV's `cv2.aruco.ArucoDetector` on live webcam frames via `POST /api/detect-aruco`.
+- **Interactive environment**: Complete standalone browser game driven live by physical ArUco cards via webcam (with keyboard fallback).
 
-## Game Overview (4 Windows)
-1. **Stage 1 — The First Conquer (`level-1`)**: Starts with the **Power Stone**. Confront **Loki**, answer 2 MCU questions to claim the **Space Stone**, burn away the wrecked ship into pitch-black space with purple Power Stone fire, encounter the **Red Light (Aether)** for a bonus trick question (**Reality Stone**), and warp to Vormir.
-2. **Stage 2 — Vormir**: Soul Stone trial with **Gamora**.
-3. **Stage 3 — Titan**: Confront **Doctor Strange** (requires the Reality Stone; if missed in Stage 1, triggers a rollback clue to unlock it).
-4. **Stage 4 — Wakanda**: Mind Stone trial with **Vision**.
-
-Current assignment includes Stage 1 only. It demonstrates the use of OpenCV ArUco markers for gameplay.
-
-## Running Stage 1 (with OpenCV)
-1. Install Python dependencies (if not already installed):
+## Running with OpenCV
+1. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
-2. *(Optional)* Regenerate printable OpenCV marker PNGs into `markers/`:
-   ```bash
-   python generate_markers.py
-   ```
-3. Start the OpenCV ArUco detection & game server:
+2. Start the OpenCV ArUco & game server:
    ```bash
    python server.py
    ```
-4. Open **http://localhost:8000**, click the top-right **Gear Icon → ENABLE CAM**, and verify the green **`OPENCV ... (cv2.aruco)`** badge is active.
+3. Open **http://localhost:8000**, click the top-right **Gear Icon → ENABLE CAM**, and verify the green **`OPENCV ... (cv2.aruco)`** badge is active.
 
-## Controls (OpenCV ArUco Markers & Keyboard)
-- **OpenCV ArUco Webcam (`DICT_4X4_50`)**:
-  - **ID #0**: Move Thanos (`← LEFT`, `HOLD`, `RIGHT →`, and raise high for `↑ JUMP`)
+## Controls
+- **OpenCV ArUco Markers (`DICT_4X4_50`)**:
+  - **ID #0**: Move Thanos (`← LEFT`, `HOLD`, `RIGHT →`, raise high for `↑ JUMP`)
   - **ID #1**: Option 1 / Continue Dialogue / Ignite Power Stone
   - **ID #2**: Option 2
   - **ID #3**: Option 3
-  - Printable markers are saved in `markers/aruco_sheet_0_to_3.png` and downloadable via **Gear → SAVE PNG**.
-- **Keyboard**:
-  - `A / D` or `← / →`: Walk
-  - `W / ↑ / Space`: Jump
-  - `Space / Enter`: Continue dialogue / Confirm
-  - `E / Space`: Ignite Power Stone (burn the ship)
-  - `1 / 2 / 3`: Select quiz option
-
-## Stage 2 Handoff
-When Thanos completes the Space Stone warp at the end of Stage 1, `js/gameState.js` persists the player's collected stones in three ways:
-
-1. **`localStorage` (`infinity_quest_state_v1`)**:
-   ```js
-   const state = window.InfinityQuest.loadState();
-   // state.stones -> { power: true, space: true, reality: true|false, soul: false, time: false, mind: false }
-   // state.stage1.realityRollbackClue -> "Not the ruler of Sakaar's arena — the hoarder of Knowhere."
-   ```
-2. **URL Query Parameters**:
-   Appends `?from=stage1&nextStage=2&power=1&space=1&reality=1&needsRealityRollback=0` (or `reality=0&needsRealityRollback=1` if the Aether bonus was missed).
-   - You can also launch Stage 1 with `?next=stage2/index.html` (or set `window.InfinityQuest.nextStageUrl = 'stage2/index.html'`) to enable the **ENTER VORMIR →** button automatically.
-3. **JavaScript Hook & DOM Event**:
-   ```js
-   window.InfinityQuest.onStageComplete = (gameState) => {
-     // Plug Stage 2 transition here
-   };
-   // Or listen via CustomEvent:
-   window.addEventListener('infinityQuest:stageComplete', (e) => {
-     console.log(e.detail);
-   });
-   ```
-
-## Project Structure
-```text
-├── server.py              # OpenCV cv2.aruco detection API + static game server
-├── generate_markers.py    # OpenCV DICT_4X4_50 marker PNG & sheet generator
-├── requirements.txt       # opencv-contrib-python, numpy
-├── markers/               # Generated OpenCV ArUco PNGs (IDs 0–3 + printable sheet)
-├── index.html             # Stage 1 entry point & HUD/Modal markup
-├── css/
-│   └── styles.css         # Pixel-art UI themes, scanlines & animations
-└── js/
-    ├── gameState.js       # Shared cross-stage state & Stage 2 handoff contract
-    ├── audio.js           # Retro Web Audio synthesizer (chimes, burn, warp)
-    ├── aruco.js           # OpenCV backend webcam client + static JS fallback
-    ├── stage1-data.js     # Stage 1 dialogues & MCU questions
-    ├── stage1-renderer.js # Dark fire-lit wrecked ship, rubble, purple burn, black space, warp VFX
-    └── stage1-game.js     # Stage 1 state machine & input handling
-```
+- **Keyboard**: `A/D` or `←/→` walk, `W/↑/Space` jump, `Space/Enter` continue, `E` burn ship, `1/2/3` select answer.

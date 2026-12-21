@@ -1,34 +1,24 @@
 /**
  * ============================================================================
- * THE FIRST CONQUER — GAMEPLAY CONTROLLER & STATE MACHINE
+ * THE FIRST CONQUER (STANDALONE EDITION) — GAMEPLAY CONTROLLER
  * ============================================================================
- * Phases:
- *   INTRO_DIALOGUE       -> Thanos cool intro -> Loki taunt -> Thanos reply
- *   EXPLORE_SHIP         -> Walk across wrecked ship to Loki
- *   LOKI_TRIAL           -> Loki's 2 MCU fan questions
- *   LOKI_DEFEAT_DIALOGUE -> Thanos lifts Loki by the neck & chokes him -> Drops him & claims Space Stone
- *   READY_TO_BURN        -> Player triggers Power Stone purple fire
- *   BURNING_SHIP         -> Purple fire wall incinerates the ship into Black Space
- *   BLACK_SPACE          -> Walk in pitch-black space to the Red Light (Aether)
- *   AETHER_INTRO         -> Aether bonus intro dialogue
- *   AETHER_QUIZ          -> Aether bonus trick question (Reality Stone)
- *   AETHER_OUTCOME       -> Correct or wrong Aether dialogue
- *   WARPING              -> Space Stone portal opens & Thanos warps out
- *   STAGE_COMPLETE       -> Open-ended handoff to Vormir
+ * Single self-contained stage with 5 total MCU questions (2 very easy + 2 MCU
+ * Loki trials + 1 Aether bonus question) and a final Win / Score verdict.
  */
 (() => {
   const R = window.Stage1Renderer;
   const DATA = window.STAGE1_DATA;
   const AUDIO = window.AudioEngine;
   const ARUCO = window.ArucoTracker;
-  const QUEST = window.InfinityQuest;
 
   const GRAVITY = 0.62;
   const LOKI_X = 1560;
+  const TOTAL_QUESTIONS = DATA.LOKI_QUESTIONS.length + 1; // 4 Loki + 1 Aether = 5
 
   // DOM References
   const canvas = document.getElementById('gameCanvas');
   const objectiveText = document.getElementById('objectiveText');
+  const scoreValue = document.getElementById('scoreValue');
 
   const dialogueOverlay = document.getElementById('dialogueOverlay');
   const dialogueCard = document.getElementById('dialogueCard');
@@ -52,9 +42,12 @@
   const quizActionBtn = document.getElementById('quizActionBtn');
 
   const endOverlay = document.getElementById('endOverlay');
+  const endCard = document.getElementById('endCard');
+  const endBadge = document.getElementById('endBadge');
+  const endTitle = document.getElementById('endTitle');
+  const endScoreDisplay = document.getElementById('endScoreDisplay');
   const endSummaryText = document.getElementById('endSummaryText');
   const endStoneSummary = document.getElementById('endStoneSummary');
-  const btnNextStage = document.getElementById('btnNextStage');
   const btnRestartGame = document.getElementById('btnRestartGame');
 
   const settingsDrawer = document.getElementById('settingsDrawer');
@@ -77,6 +70,8 @@
     introIndex: 0,
     defeatIndex: 0,
     lokiQIndex: 0,
+    lokiCorrect: 0,
+    score: 0,
     aetherCorrect: false,
     aetherClaimed: false,
     cameraX: 0,
@@ -137,6 +132,10 @@
   }
 
   function updateHUD() {
+    if (scoreValue) {
+      scoreValue.textContent = `${state.score} / ${TOTAL_QUESTIONS}`;
+    }
+
     const stoneMeta = {
       power: {
         el: 'stone-power',
@@ -170,16 +169,16 @@
     const objectives = {
       INTRO_DIALOGUE: 'THE FIRST CONQUER — OPENING CONFRONTATION',
       EXPLORE_SHIP: 'THE FIRST CONQUER — WALK RIGHT TO CONFRONT LOKI',
-      LOKI_TRIAL: `THE FIRST CONQUER — LOKI'S TRIAL (${state.lokiQIndex}/2)`,
-      LOKI_DEFEAT_DIALOGUE: 'LOKI DEFEATED — CLAIM THE SPACE STONE',
-      READY_TO_BURN: 'SPACE STONE ACQUIRED — IGNITE POWER STONE TO BURN THE SHIP',
+      LOKI_TRIAL: `THE FIRST CONQUER — LOKI'S TRIAL (${state.lokiQIndex}/${DATA.LOKI_QUESTIONS.length})`,
+      LOKI_DEFEAT_DIALOGUE: 'LOKI CONFRONTED — CLAIM THE SPACE STONE',
+      READY_TO_BURN: 'IGNITE THE POWER STONE TO BURN THE SHIP',
       BURNING_SHIP: 'POWER STONE UNLEASHED — BURNING THE WRECK TO ASH...',
       BLACK_SPACE: 'BLACK SPACE VOID — APPROACH THE RED LIGHT (AETHER)',
       AETHER_INTRO: 'THE AETHER — LISTEN TO THE CRIMSON LIGHT',
-      AETHER_QUIZ: 'AETHER BONUS — ANSWER THE TRICK QUESTION FOR THE REALITY STONE',
-      AETHER_OUTCOME: 'SPACE STONE READY — PREPARE TO WARP TO VORMIR',
-      WARPING: 'WARPING THROUGH SPACE TO VORMIR...',
-      STAGE_COMPLETE: 'THE FIRST CONQUER COMPLETE — ARRIVING AT VORMIR'
+      AETHER_QUIZ: 'FINAL BONUS — ANSWER THE AETHER QUESTION (5/5)',
+      AETHER_OUTCOME: 'QUEST FINALE — OPEN THE PORTAL FOR YOUR VERDICT',
+      WARPING: 'COMPLETING THE FIRST CONQUER...',
+      STAGE_COMPLETE: `QUEST COMPLETE — FINAL SCORE: ${state.score} / ${TOTAL_QUESTIONS}`
     };
     objectiveText.textContent = objectives[state.phase] || 'THE FIRST CONQUER';
   }
@@ -319,36 +318,29 @@
     const isCorrect = selectedIdx === q.correctIndex;
     if (isCorrect) {
       AUDIO.correct();
-      state.lokiQIndex++;
-      updateHUD();
+      state.lokiCorrect++;
+      state.score++;
       quizFeedbackText.textContent = q.onCorrectFeedback;
-      quizActionBtn.classList.remove('hidden');
-
-      if (state.lokiQIndex < DATA.LOKI_QUESTIONS.length) {
-        quizActionBtn.textContent = 'NEXT QUESTION →';
-        quizActionBtn.onclick = () => {
-          AUDIO.dialogueAdvance();
-          openLokiQuestion();
-        };
-      } else {
-        quizActionBtn.textContent = 'FINISH LOKI →';
-        quizActionBtn.onclick = () => {
-          quizModal.classList.add('hidden');
-          startLokiDefeatSequence();
-        };
-      }
     } else {
       AUDIO.wrong();
-      state.lokiQIndex = 0;
-      updateHUD();
       quizFeedbackText.textContent = q.onWrongFeedback;
-      quizActionBtn.textContent = 'RETRY TRIAL';
-      quizActionBtn.classList.remove('hidden');
+    }
+
+    state.lokiQIndex++;
+    updateHUD();
+    quizActionBtn.classList.remove('hidden');
+
+    if (state.lokiQIndex < DATA.LOKI_QUESTIONS.length) {
+      quizActionBtn.textContent = 'NEXT QUESTION →';
+      quizActionBtn.onclick = () => {
+        AUDIO.dialogueAdvance();
+        openLokiQuestion();
+      };
+    } else {
+      quizActionBtn.textContent = 'FINISH LOKI →';
       quizActionBtn.onclick = () => {
         quizModal.classList.add('hidden');
-        thanos.x = Math.max(80, loki.x - 165);
-        state.phase = 'EXPLORE_SHIP';
-        updateHUD();
+        startLokiDefeatSequence();
       };
     }
   }
@@ -357,7 +349,7 @@
     state.phase = 'LOKI_DEFEAT_DIALOGUE';
     state.defeatIndex = 0;
 
-    // Position Thanos directly in front of Loki, grabbing Loki by the neck & lifting him off the ground!
+    // Position Thanos directly in front of Loki, lifting Loki by the neck!
     thanos.x = LOKI_X - 42;
     thanos.y = R.GROUND_Y;
     thanos.vx = 0;
@@ -370,7 +362,6 @@
     loki.chokeLift = 4;
     loki.targetLift = 34;
 
-    // Lock camera centered right on Thanos & Loki — NEVER pan sideways away!
     state.cameraTargetX = clampCamera((thanos.x + loki.x) * 0.5 - R.getViewW() * 0.5);
     state.shakeTimer = 10;
 
@@ -386,25 +377,25 @@
       return;
     }
 
-    // Keep camera locked dead-center on Thanos & Loki for both beats
     state.cameraTargetX = clampCamera((thanos.x + loki.x) * 0.5 - R.getViewW() * 0.5);
 
     showDialogue(entry, () => {
       if (entry.triggerKillOnExit) {
-        // Snap & drop Loki onto the scorched deck floor, crush Tesseract, seat Space Stone!
         loki.state = 'dead';
         loki.chokeLift = 0;
         loki.targetLift = 0;
         loki.x = thanos.x + 52;
 
-        state.stones.space = true;
+        // Earn Space Stone if at least 2 of 4 Loki questions were answered correctly
+        if (state.lokiCorrect >= 2) {
+          state.stones.space = true;
+          setTimeout(() => AUDIO.stoneGet(), 220);
+        }
         state.thanosPose = 'channelSpace';
         state.lungeTimer = 42;
         state.shakeTimer = 16;
 
         AUDIO.lokiDefeat();
-        setTimeout(() => AUDIO.stoneGet(), 220);
-        // Dust impact burst where Loki drops + cyan Tesseract shatter burst into Thanos's gauntlet
         spawnBurst(loki.x, R.GROUND_Y - 12, ['#475569', '#065f46', '#94a3b8'], 18, 0.85, 0.22);
         spawnBurst(thanos.x + 28, R.GROUND_Y - 58, ['#38bdf8', '#bae6fd', '#ffffff', '#0284c7'], 44, 1.35, 0.04);
         updateHUD();
@@ -435,7 +426,6 @@
     AUDIO.powerStoneBurn();
     spawnBurst(thanos.x + thanos.facing * 20, thanos.y - 62, ['#a855f7', '#c084fc', '#e879f9', '#fdf4ff'], 52, 1.65, 0.02);
 
-    // Show Thanos's cool burn dialogue while the purple fire wall consumes the ship
     showDialogue(DATA.BURN_DIALOGUE, () => {
       hideDialogue();
       enterBlackSpace();
@@ -484,7 +474,7 @@
     quizProgressTag.textContent = q.progress;
     quizRewardTag.textContent = q.reward;
     quizQuestionText.textContent = q.prompt;
-    quizFeedbackText.textContent = 'Bonus Trick Question — Click, press [1/2/3], or show ArUco #1, #2, #3';
+    quizFeedbackText.textContent = 'Final Bonus Question — Click, press [1/2/3], or show ArUco #1, #2, #3';
     quizActionBtn.classList.add('hidden');
 
     quizOptionsContainer.innerHTML = '';
@@ -517,13 +507,14 @@
 
     if (isCorrect) {
       state.stones.reality = true;
+      state.score++;
       AUDIO.stoneGet();
       spawnBurst(ax, R.GROUND_Y - 58, ['#ff3b5c', '#fda4af', '#ffffff', '#e11d48'], 46, 1.4, 0.0);
-      quizFeedbackText.textContent = 'CORRECT! The Reality Stone fuses into your Infinity Gauntlet!';
+      quizFeedbackText.textContent = 'CORRECT! +1 Score — The Reality Stone fuses into your Infinity Gauntlet!';
     } else {
       AUDIO.wrong();
       spawnBurst(ax, R.GROUND_Y - 58, ['#9f1239', '#4c0519', '#ff3b5c'], 24, 0.9, 0.02);
-      quizFeedbackText.textContent = 'MISSED THE TRICK! The Aether slips away — yet you may still warp onward.';
+      quizFeedbackText.textContent = 'MISSED! The Aether slips away — proceed to see your final score.';
     }
 
     updateHUD();
@@ -557,36 +548,47 @@
     updateHUD();
   }
 
-  function completeStage1() {
+  function completeStandaloneGame() {
     state.phase = 'STAGE_COMPLETE';
     updateHUD();
 
-    const handoff = QUEST.completeStage1({
-      stones: state.stones,
-      aetherCorrect: state.aetherCorrect
-    });
+    const s = state.score;
+    const won = s >= 3;
+    const perfect = s === TOTAL_QUESTIONS;
 
-    endSummaryText.textContent = state.stones.reality
-      ? 'You conquered Loki\'s trial for the Space Stone, burned the wreckage to ash with the Power Stone, AND outsmarted the Aether to claim the bonus Reality Stone before warping to Vormir!'
-      : 'You conquered Loki\'s trial for the Space Stone and burned the wreckage to ash with the Power Stone! You missed the Aether\'s trick, so you warp into Vormir without the Reality Stone.';
+    endScoreDisplay.textContent = `${s} / ${TOTAL_QUESTIONS}`;
+
+    if (perfect) {
+      endCard.className = 'pixel-box-thanos max-w-lg w-full rounded-xl p-6 sm:p-7 text-center';
+      endBadge.className = 'inline-block px-2.5 py-1 rounded bg-purple-500/25 border border-purple-400/70 font-pixel text-[10px] text-purple-200 mb-3';
+      endBadge.textContent = 'PERFECT SCORE • SUPREME TITAN';
+      endTitle.textContent = 'YOU WIN!';
+      endTitle.className = 'font-retro text-lg sm:text-xl text-[#f7d58b] mb-2 leading-snug';
+      endSummaryText.textContent = 'Flawless conquest! You answered every single question correctly and claimed all available Infinity Stones.';
+    } else if (won) {
+      endCard.className = 'pixel-box-space max-w-lg w-full rounded-xl p-6 sm:p-7 text-center';
+      endBadge.className = 'inline-block px-2.5 py-1 rounded bg-emerald-500/25 border border-emerald-400/70 font-pixel text-[10px] text-emerald-300 mb-3';
+      endBadge.textContent = 'CONQUEST COMPLETE • VICTORY';
+      endTitle.textContent = 'YOU WIN!';
+      endTitle.className = 'font-retro text-lg sm:text-xl text-emerald-300 mb-2 leading-snug';
+      endSummaryText.textContent = `Well played, Mad Titan! You answered ${s} out of ${TOTAL_QUESTIONS} questions correctly to win The First Conquer.`;
+    } else {
+      endCard.className = 'pixel-box-aether max-w-lg w-full rounded-xl p-6 sm:p-7 text-center';
+      endBadge.className = 'inline-block px-2.5 py-1 rounded bg-rose-500/25 border border-rose-400/70 font-pixel text-[10px] text-rose-300 mb-3';
+      endBadge.textContent = 'THE FIRST CONQUER • SCORE TOO LOW';
+      endTitle.textContent = 'TRY AGAIN';
+      endTitle.className = 'font-retro text-lg sm:text-xl text-rose-400 mb-2 leading-snug';
+      endSummaryText.textContent = `You answered ${s} out of ${TOTAL_QUESTIONS} questions correctly. Score at least 3 / ${TOTAL_QUESTIONS} to win!`;
+    }
 
     endStoneSummary.innerHTML = `
-      <div class="flex justify-between text-purple-300"><span>&bull; POWER STONE:</span><span>EQUIPPED (START)</span></div>
-      <div class="flex justify-between text-sky-300"><span>&bull; SPACE STONE:</span><span>ACQUIRED (LOKI)</span></div>
-      <div class="flex justify-between ${state.stones.reality ? 'text-rose-300' : 'text-white/50'}">
-        <span>&bull; REALITY STONE (BONUS):</span>
-        <span>${state.stones.reality ? 'ACQUIRED (AETHER)' : 'NOT ACQUIRED'}</span>
-      </div>
+      <div class="flex justify-between text-emerald-300"><span>&bull; LOKI'S TRIAL:</span><span>${state.lokiCorrect} / ${DATA.LOKI_QUESTIONS.length} CORRECT</span></div>
+      <div class="flex justify-between ${state.aetherCorrect ? 'text-rose-300' : 'text-white/50'}"><span>&bull; AETHER BONUS:</span><span>${state.aetherCorrect ? '1 / 1 CORRECT' : '0 / 1 MISSED'}</span></div>
+      <div class="border-t border-white/10 my-1.5"></div>
+      <div class="flex justify-between text-purple-300"><span>&bull; POWER STONE:</span><span>EQUIPPED</span></div>
+      <div class="flex justify-between ${state.stones.space ? 'text-sky-300' : 'text-white/45'}"><span>&bull; SPACE STONE:</span><span>${state.stones.space ? 'ACQUIRED' : 'NOT EARNED'}</span></div>
+      <div class="flex justify-between ${state.stones.reality ? 'text-rose-300' : 'text-white/45'}"><span>&bull; REALITY STONE:</span><span>${state.stones.reality ? 'ACQUIRED' : 'NOT EARNED'}</span></div>
     `;
-
-    if (handoff.nextStageUrl) {
-      btnNextStage.classList.remove('hidden');
-      btnNextStage.onclick = () => {
-        window.location.href = handoff.nextStageUrl;
-      };
-    } else {
-      btnNextStage.classList.add('hidden');
-    }
 
     endOverlay.classList.remove('hidden');
   }
@@ -621,7 +623,6 @@
       }
     }
 
-    // Smoothly lift Loki upward when Thanos grabs him by the neck
     if (loki.state === 'choked') {
       loki.chokeLift += (loki.targetLift - loki.chokeLift) * 0.14;
     }
@@ -637,7 +638,6 @@
       }
     }
 
-    // Animate Purple Power Stone Fire Wipe across the ship
     if (state.phase === 'BURNING_SHIP') {
       if (state.burnProgress < 1) {
         state.burnProgress = Math.min(1, state.burnProgress + 0.0085);
@@ -652,7 +652,6 @@
       return;
     }
 
-    // Animate Space Stone Warp Portal into Vormir
     if (state.phase === 'WARPING') {
       state.warpProgress = Math.min(1, state.warpProgress + 0.01);
       thanos.x += (state.warpPortalX - thanos.x) * 0.055;
@@ -660,18 +659,16 @@
         spawnBurst(state.warpPortalX, R.GROUND_Y - 46, ['#38bdf8', '#bae6fd', '#ffffff'], 4, 1.1, 0.0);
       }
       if (state.warpProgress >= 1) {
-        completeStage1();
+        completeStandaloneGame();
       }
       return;
     }
 
-    // Smooth cinematic camera pan during dialogues
     if (state.phase === 'INTRO_DIALOGUE' || state.phase === 'LOKI_DEFEAT_DIALOGUE') {
       state.cameraX += (state.cameraTargetX - state.cameraX) * 0.09;
       return;
     }
 
-    // Interactive walking phases
     if (['EXPLORE_SHIP', 'READY_TO_BURN', 'BLACK_SPACE'].includes(state.phase)) {
       let moveDir = 0;
       if (keys['a'] || keys['arrowleft']) moveDir -= 1;
@@ -761,11 +758,13 @@
   // --------------------------------------------------------------------------
   // RESET & INPUT LISTENERS
   // --------------------------------------------------------------------------
-  function resetStage1() {
+  function resetGame() {
     state.phase = 'INTRO_DIALOGUE';
     state.introIndex = 0;
     state.defeatIndex = 0;
     state.lokiQIndex = 0;
+    state.lokiCorrect = 0;
+    state.score = 0;
     state.aetherCorrect = false;
     state.aetherClaimed = false;
     state.cameraX = 0;
@@ -843,7 +842,7 @@
   bindHold('btnTouchJump', ' ');
 
   btnIgnitePowerStone.addEventListener('click', triggerPowerStoneBurn);
-  btnRestartGame.addEventListener('click', resetStage1);
+  btnRestartGame.addEventListener('click', resetGame);
 
   document.getElementById('btnGearSettings').addEventListener('click', () => {
     settingsDrawer.classList.toggle('hidden');
@@ -864,7 +863,7 @@
   });
   document.getElementById('btnQuickRestart').addEventListener('click', () => {
     settingsDrawer.classList.add('hidden');
-    resetStage1();
+    resetGame();
   });
 
   window.addEventListener('load', () => {
