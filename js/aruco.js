@@ -1,18 +1,16 @@
 /**
  * ============================================================================
- * OFFICIAL OPENCV DICT_4X4_50 ARUCO GENERATOR & ADAPTIVE QUAD TRACKER
+ * OPENCV DICT_4X4_50 ARUCO CLIENT + FALLBACK DETECTOR
  * ============================================================================
- * Uses official OpenCV DICT_4X4_50 bit grids (1 = white, 0 = black) so BOTH
- * our built-in printable PNG sheet AND any external OpenCV DICT_4X4_50 marker
- * work interchangeably!
+ * Primary Mode (Assignment-Compliant OpenCV):
+ *   When launched via `python server.py`, frames are sent to POST /api/detect-aruco
+ *   which runs real OpenCV `cv2.aruco.ArucoDetector(DICT_4X4_50)` and returns
+ *   subpixel corners + marker IDs. Marker PNG downloads also come straight from
+ *   OpenCV's `cv2.aruco.generateImageMarker` via GET /api/markers-sheet.
  *
- * Detection Pipeline (320x240 unmirrored capture -> zero bit-flip bugs):
- *   1. Fast 2D Integral Image local adaptive thresholding (handles bright/dim rooms)
- *   2. Connected-component extraction with dual-extreme 4-corner quad fitting
- *   3. Bilinear quad unwarping into 6x6 cell grid (3x3 patch avg per cell)
- *   4. Strict black outer-border verification + local contrast check
- *   5. 4-rotation Hamming match (<= 1 bit error, strict margin — no false ID #0!)
- *   6. 180ms temporal hold smoothing so Thanos glides smoothly without stutter
+ * Static Fallback Mode:
+ *   If opened statically without `server.py`, gracefully falls back to the
+ *   built-in JS DICT_4X4_50 adaptive quad detector and labels the HUD clearly.
  *
  * Marker Roles:
  *   ID 0 -> Move Thanos (Left < 0.40, Hold 0.40..0.60, Right > 0.60, Jump Y < 0.26)
@@ -64,7 +62,6 @@ window.ArucoTracker = (() => {
     return out;
   }
 
-  // Precompute all 4 rotations for IDs 0..3
   const ROTATED_DICT = Object.entries(DICT_4X4_50).map(([idStr, grid]) => {
     const r0 = grid;
     const r1 = rotateGrid90(r0);
@@ -82,6 +79,12 @@ window.ArucoTracker = (() => {
   let lastValidMarker = null;
   let lastValidTime = 0;
 
+  // OpenCV Python backend state
+  let openCvAvailable = false;
+  let openCvVersion = null;
+  let backendInFlight = false;
+  let lastBackendSendTime = 0;
+
   const procCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
   if (procCanvas) {
     procCanvas.width = PROC_W;
@@ -89,12 +92,59 @@ window.ArucoTracker = (() => {
   }
   const pCtx = procCanvas ? procCanvas.getContext('2d', { willReadFrequently: true }) : null;
 
-  // Reusable typed buffers (zero per-frame GC churn)
+  // Reusable typed buffers for JS fallback
   const lumaBuf = new Uint8Array(PROC_W * PROC_H);
   const integBuf = new Int32Array((PROC_W + 1) * (PROC_H + 1));
   const binBuf = new Uint8Array(PROC_W * PROC_H);
   const visitedBuf = new Uint8Array(PROC_W * PROC_H);
   const stackBuf = new Int32Array(PROC_W * PROC_H);
+
+  function updateEngineBadges() {
+    const text = openCvAvailable
+      ? `OPENCV ${openCvVersion} (cv2.aruco)`
+      : 'JS FALLBACK (run python server.py)';
+    const cls = openCvAvailable
+      ? 'text-[9px] font-pixel px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300'
+      : 'text-[9px] font-pixel px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300';
+
+    const drawerBadge = document.getElementById('opencvEngineBadge');
+    const pipBadge = document.getElementById('pipEngineBadge');
+    if (drawerBadge) {
+      drawerBadge.textContent = text;
+      drawerBadge.className = cls;
+    }
+    if (pipBadge) {
+      pipBadge.textContent = openCvAvailable ? `CV2 ${openCvVersion}` : 'JS FALLBACK';
+      pipBadge.className = openCvAvailable
+        ? 'text-[8px] font-pixel px-1 rounded bg-emerald-500/20 text-emerald-300'
+        : 'text-[8px] font-pixel px-1 rounded bg-amber-500/20 text-amber-300';
+    }
+  }
+
+  async function probeOpenCvBackend() {
+    if (typeof window === 'undefined' || window.location.protocol === 'file:') {
+      openCvAvailable = false;
+      updateEngineBadges();
+      return false;
+    }
+    try {
+      const res = await fetch('/api/opencv-status', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok) {
+          openCvAvailable = true;
+          openCvVersion = data.version || '4.x';
+          updateEngineBadges();
+          return true;
+        }
+      }
+    } catch (_) {
+      // Static server without OpenCV backend
+    }
+    openCvAvailable = false;
+    updateEngineBadges();
+    return false;
+  }
 
   function drawArucoMarker(canvas, id, quietCells = 1) {
     const ctx = canvas.getContext('2d');
@@ -129,10 +179,21 @@ window.ArucoTracker = (() => {
       if (c) drawArucoMarker(c, id, 0.5);
     });
 
+    probeOpenCvBackend();
+
     const downloadBtn = document.getElementById('btnDownloadSheet');
     if (downloadBtn) {
       downloadBtn.addEventListener('click', () => {
-        // High-res crisp printable marker sheet with generous white quiet-zone borders
+        if (openCvAvailable) {
+          // Download official OpenCV cv2.aruco.generateImageMarker sheet from server.py
+          const link = document.createElement('a');
+          link.href = '/api/markers-sheet';
+          link.download = 'opencv_aruco_DICT_4X4_50_sheet.png';
+          link.click();
+          return;
+        }
+
+        // Static fallback sheet
         const sheet = document.createElement('canvas');
         sheet.width = 1120;
         sheet.height = 360;
@@ -164,7 +225,7 @@ window.ArucoTracker = (() => {
           sCtx.fillText(labels[id], x + 120, 304);
           sCtx.font = '13px monospace';
           sCtx.fillStyle = '#475569';
-          sCtx.fillText('OpenCV DICT_4X4_50', x + 120, 328);
+          sCtx.fillText('DICT_4X4_50', x + 120, 328);
         });
 
         const link = document.createElement('a');
@@ -182,6 +243,8 @@ window.ArucoTracker = (() => {
     const btn = document.getElementById('btnToggleAruco');
     const trackLabel = document.getElementById('arucoTrackState');
 
+    await probeOpenCvBackend();
+
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
@@ -191,10 +254,12 @@ window.ArucoTracker = (() => {
       await video.play();
       enabled = true;
       lastValidMarker = null;
+      backendInFlight = false;
       if (floatingPip) floatingPip.classList.remove('hidden');
       if (dot) dot.classList.remove('hidden');
       if (btn) btn.textContent = 'DISABLE CAM';
       if (trackLabel) trackLabel.textContent = 'SCANNING...';
+      updateEngineBadges();
       return true;
     } catch (_) {
       if (trackLabel) trackLabel.textContent = 'CAM DENIED / MISSING';
@@ -205,6 +270,7 @@ window.ArucoTracker = (() => {
   function stop() {
     enabled = false;
     lastValidMarker = null;
+    backendInFlight = false;
     if (stream) {
       stream.getTracks().forEach((t) => t.stop());
       stream = null;
@@ -217,6 +283,49 @@ window.ArucoTracker = (() => {
     if (btn) btn.textContent = 'ENABLE CAM';
   }
 
+  // --------------------------------------------------------------------------
+  // OPENCV BACKEND FRAME DISPATCH (Non-blocking ~28 FPS localhost loop)
+  // --------------------------------------------------------------------------
+  function dispatchFrameToOpenCV(now) {
+    if (backendInFlight || now - lastBackendSendTime < 34 || !procCanvas) return;
+    backendInFlight = true;
+    lastBackendSendTime = now;
+
+    procCanvas.toBlob(
+      async (blob) => {
+        if (!blob || !enabled) {
+          backendInFlight = false;
+          return;
+        }
+        try {
+          const res = await fetch('/api/detect-aruco', {
+            method: 'POST',
+            headers: { 'Content-Type': 'image/jpeg' },
+            body: blob
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok && data.primary) {
+              lastValidMarker = data.primary;
+              lastValidTime = performance.now();
+            }
+          }
+        } catch (_) {
+          // If server stops mid-session, fall back seamlessly
+          openCvAvailable = false;
+          updateEngineBadges();
+        } finally {
+          backendInFlight = false;
+        }
+      },
+      'image/jpeg',
+      0.75
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // JS FALLBACK DETECTOR (Used only when server.py is not running)
+  // --------------------------------------------------------------------------
   function quadArea(tl, tr, br, bl) {
     return 0.5 * Math.abs(
       tl.x * tr.y - tr.x * tl.y +
@@ -230,7 +339,6 @@ window.ArucoTracker = (() => {
     const cx = (pts[0].x + pts[1].x + pts[2].x + pts[3].x) * 0.25;
     const cy = (pts[0].y + pts[1].y + pts[2].y + pts[3].y) * 0.25;
     const sorted = pts.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
-    // Pick point with smallest (x + y) as TL and keep clockwise order
     let tlIdx = 0;
     let bestSum = Infinity;
     for (let i = 0; i < 4; i++) {
@@ -254,9 +362,7 @@ window.ArucoTracker = (() => {
     let borderSum = 0;
     let borderCount = 0;
     let maxVal = 0;
-    let minVal = 255;
 
-    // Sample each cell of the 6x6 ArUco grid using a 3x3 sub-patch via bilinear quad warp
     const offsets = [-0.22, 0, 0.22];
     for (let r = 0; r < 6; r++) {
       for (let c = 0; c < 6; c++) {
@@ -278,7 +384,6 @@ window.ArucoTracker = (() => {
         const avg = sum / 9;
         cells[r * 6 + c] = avg;
         if (avg > maxVal) maxVal = avg;
-        if (avg < minVal) minVal = avg;
         if (r === 0 || r === 5 || c === 0 || c === 5) {
           borderSum += avg;
           borderCount++;
@@ -287,13 +392,9 @@ window.ArucoTracker = (() => {
     }
 
     const borderMean = borderSum / borderCount;
-    // Require genuine black-vs-white contrast inside candidate quad
     if (maxVal - borderMean < 26) return null;
 
-    // Local threshold midpoint between black border and brightest white cell
     const cellThresh = (borderMean + maxVal) * 0.5;
-
-    // Strict outer border integrity check: at least 18 of 20 outer cells must be DARK
     let darkBorderCells = 0;
     for (let r = 0; r < 6; r++) {
       for (let c = 0; c < 6; c++) {
@@ -304,7 +405,6 @@ window.ArucoTracker = (() => {
     }
     if (darkBorderCells < 18) return null;
 
-    // Extract inner 4x4 binary grid (1 = white, 0 = black)
     const inner = [
       [0, 0, 0, 0],
       [0, 0, 0, 0],
@@ -317,7 +417,6 @@ window.ArucoTracker = (() => {
       }
     }
 
-    // Match against all 4 rotations of official DICT_4X4_50 (IDs 0..3)
     let bestId = -1;
     let bestDist = 99;
     let secondBestDist = 99;
@@ -344,17 +443,12 @@ window.ArucoTracker = (() => {
       }
     }
 
-    // Accept ONLY confident matches (<= 1 bit error AND clear separation from runner-up)
     if (bestDist <= 1 && secondBestDist - bestDist >= 2) {
       return { id: bestId, dist: bestDist };
     }
     return null;
   }
 
-  /**
-   * Core detector operating on raw RGBA pixels (w x h, unmirrored).
-   * Exported as detectFromRGBA so automated Node tests can validate it directly!
-   */
   function detectFromRGBA(rgba, w = PROC_W, h = PROC_H) {
     const luma = w === PROC_W && h === PROC_H ? lumaBuf : new Uint8Array(w * h);
     const integ = w === PROC_W && h === PROC_H ? integBuf : new Int32Array((w + 1) * (h + 1));
@@ -364,7 +458,6 @@ window.ArucoTracker = (() => {
 
     visited.fill(0);
 
-    // 1. Grayscale conversion + 2D Integral Image
     const stride = w + 1;
     for (let x = 0; x <= w; x++) integ[x] = 0;
     for (let y = 0; y < h; y++) {
@@ -382,7 +475,6 @@ window.ArucoTracker = (() => {
       }
     }
 
-    // 2. Fast local adaptive threshold (25x25 window, C = 8)
     const rad = 12;
     for (let y = 0; y < h; y++) {
       const y0 = y - rad < 0 ? 0 : y - rad;
@@ -399,7 +491,6 @@ window.ArucoTracker = (() => {
       }
     }
 
-    // 3. Connected components -> dual 4-corner quad fit -> official DICT_4X4_50 decode
     let bestMatch = null;
     let bestArea = 0;
 
@@ -451,7 +542,6 @@ window.ArucoTracker = (() => {
         const fillRatio = count / (bw * bh);
         if (fillRatio < 0.18 || fillRatio > 0.92) continue;
 
-        // Pick whichever extreme quad captures the marker's true corners (works across all 360° rotations!)
         const diagQuad = orderQuadClockwise([
           { x: tlX, y: tlY },
           { x: trX, y: trY },
@@ -478,7 +568,6 @@ window.ArucoTracker = (() => {
           bestMatch = {
             id: decoded.id,
             dist: decoded.dist,
-            // Mirror X for intuitive selfie-view left/right movement!
             normX: 1 - cx / w,
             normY: cy / h,
             areaRatio: area / (w * h),
@@ -491,6 +580,9 @@ window.ArucoTracker = (() => {
     return bestMatch;
   }
 
+  // --------------------------------------------------------------------------
+  // OVERLAY RENDERING & PUBLIC DETECT() ENTRY POINT
+  // --------------------------------------------------------------------------
   function drawOverlay(overlay, match) {
     if (!overlay) return;
     overlay.width = PROC_W;
@@ -498,7 +590,6 @@ window.ArucoTracker = (() => {
     const oCtx = overlay.getContext('2d');
     oCtx.clearRect(0, 0, PROC_W, PROC_H);
 
-    // Draw subtle LEFT / HOLD / RIGHT & JUMP control zone guides so player can aim effortlessly!
     const leftX = Math.round(PROC_W * 0.40);
     const rightX = Math.round(PROC_W * 0.60);
     const jumpY = Math.round(PROC_H * 0.26);
@@ -524,7 +615,6 @@ window.ArucoTracker = (() => {
     oCtx.fillText('↑ JUMP', PROC_W / 2 - 20, 14);
 
     if (match && match.quad) {
-      // Mirror quad X to match the mirrored selfie <video> preview
       oCtx.strokeStyle = match.id === 0 ? '#34d399' : '#f7d58b';
       oCtx.lineWidth = 3;
       oCtx.beginPath();
@@ -560,22 +650,24 @@ window.ArucoTracker = (() => {
     const overlay = document.getElementById('arucoOverlayCanvas');
     if (!enabled || !video || video.readyState < 2 || !pCtx) return null;
 
-    // Draw RAW UNMIRRORED frame so physical ArUco bit patterns are never flipped!
+    // Draw RAW UNMIRRORED frame for exact OpenCV / ArUco decoding
     pCtx.drawImage(video, 0, 0, PROC_W, PROC_H);
-    const rgba = pCtx.getImageData(0, 0, PROC_W, PROC_H).data;
-    const match = detectFromRGBA(rgba, PROC_W, PROC_H);
-
     const now = performance.now();
-    let effective = match;
-    if (match) {
-      lastValidMarker = match;
-      lastValidTime = now;
-    } else if (lastValidMarker && now - lastValidTime < 180) {
-      // Brief temporal grace so quick hand motion never stutters Thanos
-      effective = lastValidMarker;
+
+    if (openCvAvailable) {
+      dispatchFrameToOpenCV(now);
     } else {
-      lastValidMarker = null;
+      const rgba = pCtx.getImageData(0, 0, PROC_W, PROC_H).data;
+      const match = detectFromRGBA(rgba, PROC_W, PROC_H);
+      if (match) {
+        lastValidMarker = match;
+        lastValidTime = now;
+      }
     }
+
+    const graceMs = openCvAvailable ? 220 : 180;
+    const effective = lastValidMarker && now - lastValidTime < graceMs ? lastValidMarker : null;
+    if (!effective) lastValidMarker = null;
 
     drawOverlay(overlay, effective);
     const trackLabel = document.getElementById('arucoTrackState');
@@ -591,6 +683,7 @@ window.ArucoTracker = (() => {
     drawArucoMarker,
     initMarkers,
     detectFromRGBA,
+    probeOpenCvBackend,
     toggle: async () => (enabled ? (stop(), false) : await start()),
     stop,
     detect,
