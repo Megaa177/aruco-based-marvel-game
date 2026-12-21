@@ -8,6 +8,8 @@ A 2D pixel-art, ArUco-marker-controlled MCU adventure where you play as **Thanos
 3. **Stage 3 — Titan**: Confront **Doctor Strange** (requires the Reality Stone; if missed in Stage 1, triggers a rollback clue to unlock it).
 4. **Stage 4 — Wakanda**: Mind Stone trial with **Vision**.
 
+Current assignment includes Stage 1 only. It demonstrated the use of ArUco markers for gameplay.
+
 ## Running Stage 1
 Open [index.html](index.html) directly in a browser, or run any local static server:
 
