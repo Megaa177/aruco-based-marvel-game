@@ -143,6 +143,20 @@ window.AudioEngine = (() => {
       playTone(95, 'sine', 1.2, 0.09, 55);
       setTimeout(() => playTone(220, 'triangle', 0.9, 0.06, 440), 200);
       playNoise(1.1, 0.08, 700);
+    },
+    mindBeam() {
+      playTone(580, 'sawtooth', 0.55, 0.07, 420);
+      playTone(880, 'sine', 0.5, 0.05, 640);
+      playNoise(0.55, 0.08, 1900);
+    },
+    theSnap() {
+      // Crisp metallic snap click + massive cosmic white-flash swell!
+      playNoise(0.06, 0.22, 4200);
+      playTone(1400, 'triangle', 0.05, 0.14, 320);
+      setTimeout(() => {
+        playTone(110, 'sine', 1.4, 0.1, 45);
+        playNoise(1.2, 0.09, 900);
+      }, 65);
     }
   };
 })();

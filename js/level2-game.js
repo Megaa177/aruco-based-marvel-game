@@ -92,6 +92,11 @@
       try {
         ytPlayer.unMute();
         ytPlayer.setVolume(58);
+        const startSec = DATA.MUSIC_START_SEC || 0;
+        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+        if (cur < startSec - 0.5) {
+          ytPlayer.seekTo(startSec, true);
+        }
         ytPlayer.playVideo();
       } catch (_) {}
     }
@@ -125,8 +130,7 @@
           playerVars: {
             autoplay: 0,
             controls: 0,
-            loop: 1,
-            playlist: DATA.YOUTUBE_VIDEO_ID,
+            start: DATA.MUSIC_START_SEC || 0,
             rel: 0,
             modestbranding: 1,
             playsinline: 1,
@@ -135,6 +139,10 @@
           events: {
             onReady: () => {
               ytReady = true;
+              try {
+                ytPlayer.seekTo(DATA.MUSIC_START_SEC || 0, true);
+                ytPlayer.pauseVideo();
+              } catch (_) {}
               if (userUnlocked && wantPlaying) tryPlay();
             },
             onStateChange: (ev) => {
@@ -145,7 +153,10 @@
                 isPlaying = false;
                 updateLabel();
               } else if (ev.data === window.YT.PlayerState.ENDED && wantPlaying) {
-                tryPlay();
+                try {
+                  ytPlayer.seekTo(DATA.MUSIC_START_SEC || 0, true);
+                  ytPlayer.playVideo();
+                } catch (_) {}
               }
             }
           }

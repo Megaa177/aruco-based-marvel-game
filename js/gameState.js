@@ -206,6 +206,29 @@
     });
 
     const queryString = buildStoneQuery(3, 4, payload.stones);
+    const nextUrl = buildNextStageUrl('level4.html', queryString);
+    const handoff = { ...payload, handoffQuery: `?${queryString}`, nextStageUrl: nextUrl };
+    dispatchComplete(handoff, queryString);
+    return handoff;
+  }
+
+  function completeStage4({ stones }) {
+    const current = loadState();
+    const completed = Array.from(new Set([...(current.completedStages || []), 1, 2, 3, 4]));
+    const payload = saveState({
+      ...current,
+      currentStage: 4,
+      completedStages: completed,
+      stones: {
+        power: true,
+        space: true,
+        reality: Boolean(stones.reality),
+        soul: true,
+        time: true,
+        mind: true
+      }
+    });
+    const queryString = buildStoneQuery(4, 4, payload.stones) + '&mind=1';
     const handoff = { ...payload, handoffQuery: `?${queryString}`, nextStageUrl: null };
     dispatchComplete(handoff, queryString);
     return handoff;
@@ -220,7 +243,8 @@
     saveState,
     completeStage1,
     completeStage2,
-    completeStage3
+    completeStage3,
+    completeStage4
   };
 
   global.InfinityQuest = api;

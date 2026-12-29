@@ -5,6 +5,7 @@
  */
 window.LEVEL2_DATA = {
   YOUTUBE_VIDEO_ID: 'TXESYfjMGqc', // Alan Silvestri - Even for You
+  MUSIC_START_SEC: 45,             // Start at 0:45
 
   INTRO_DIALOGUES: [
     {

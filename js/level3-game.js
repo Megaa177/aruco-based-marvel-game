@@ -58,6 +58,7 @@
   const endTitle = document.getElementById('endTitle');
   const endSummaryText = document.getElementById('endSummaryText');
   const endStoneSummary = document.getElementById('endStoneSummary');
+  const btnEnterWakanda = document.getElementById('btnEnterWakanda');
   const btnRestartLevel3 = document.getElementById('btnRestartLevel3');
 
   const settingsDrawer = document.getElementById('settingsDrawer');
@@ -792,6 +793,7 @@
     endBadge.className = 'inline-block px-2.5 py-1 rounded bg-rose-500/25 border border-rose-400/70 font-pixel text-[10px] text-rose-300 mb-3';
     endBadge.textContent = 'ONE-SHOTTED BY DOCTOR STRANGE';
     endTitle.textContent = 'DEFEATED!';
+    if (btnEnterWakanda) btnEnterWakanda.classList.add('hidden');
     endSummaryText.textContent = `You missed ${state.wrongCount} questions and failed to break free from Strange's One-Shot Mystic Blast (${state.qteClicks} / ${QTE_TARGET_CLICKS} mashes). Start Level 3 over!`;
     endStoneSummary.innerHTML = `
       <div class="flex justify-between text-rose-300"><span>&bull; TRIALS ANSWERED RIGHT:</span><span>${state.correctCount} / 3</span></div>
@@ -849,7 +851,7 @@
     state.phase = 'LEVEL3_COMPLETE';
     updateHUD();
 
-    QUEST.completeStage3({
+    const handoff = QUEST.completeStage3({
       stones: state.stones,
       usedRollback: state.usedRollback,
       qteSurvived: state.qteSurvived
@@ -859,10 +861,10 @@
     endBadge.textContent = 'LEVEL 3 COMPLETE • TITAN CONQUERED';
     endTitle.textContent = 'TIME STONE CLAIMED!';
     endSummaryText.textContent = state.qteSurvived
-      ? 'You took 2+ wrong hits and got blasted by Strange\'s One-Shot — but you mashed through the QTE with raw Titan strength, broke free, and claimed the Time Stone!'
+      ? 'You took 2+ wrong hits and got blasted by Strange\'s One-Shot — but you mashed through the QTE with raw Titan strength, broke free, and claimed the Time Stone! Final battle: Wakanda.'
       : state.usedRollback
-        ? 'Strange overwhelmed you at first without the Aether — but you solved the Reality Stone rollback clue, shattered his Images of Ikonn, and conquered his final trial!'
-        : 'Carrying the Reality Stone from Level 1, you shattered Doctor Strange\'s Images of Ikonn and conquered Titan!';
+        ? 'Strange overwhelmed you at first without the Aether — but you solved the Reality Stone rollback clue, shattered his Images of Ikonn, and conquered his final trial! Final battle: Wakanda.'
+        : 'Carrying the Reality Stone from Level 1, you shattered Doctor Strange\'s Images of Ikonn and conquered Titan! Final battle: Wakanda.';
 
     endStoneSummary.innerHTML = `
       <div class="flex justify-between text-purple-300"><span>&bull; POWER STONE:</span><span>EQUIPPED</span></div>
@@ -871,6 +873,13 @@
       <div class="flex justify-between text-amber-300"><span>&bull; SOUL STONE:</span><span>ACQUIRED (LEVEL 2: VORMIR)</span></div>
       <div class="flex justify-between text-emerald-300"><span>&bull; TIME STONE:</span><span>ACQUIRED (LEVEL 3: TITAN)</span></div>
     `;
+
+    if (btnEnterWakanda) {
+      btnEnterWakanda.classList.remove('hidden');
+      btnEnterWakanda.onclick = () => {
+        window.location.href = handoff.nextStageUrl || 'level4.html';
+      };
+    }
 
     endOverlay.classList.remove('hidden');
   }

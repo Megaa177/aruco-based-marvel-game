@@ -29,6 +29,7 @@
   // DOM References
   const canvas = document.getElementById('gameCanvas');
   const objectiveText = document.getElementById('objectiveText');
+  const btnMusicToggle = document.getElementById('btnMusicToggle');
 
   const dialogueOverlay = document.getElementById('dialogueOverlay');
   const dialogueCard = document.getElementById('dialogueCard');
@@ -61,6 +62,102 @@
 
   const keys = {};
   let tick = 0;
+
+  // --------------------------------------------------------------------------
+  // YOUTUBE OST PLAYER — Level 1: Alan Silvestri - Infinity War (a10dXUS3ch0)
+  // --------------------------------------------------------------------------
+  const Level1Music = (() => {
+    let ytPlayer = null;
+    let ytReady = false;
+    let wantPlaying = true;
+    let userUnlocked = false;
+    let isPlaying = false;
+
+    function updateLabel() {
+      if (!btnMusicToggle) return;
+      if (!wantPlaying) {
+        btnMusicToggle.textContent = '♪ OST: OFF';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-white/15 font-pixel text-[10px] text-white/45 cursor-pointer shadow-lg';
+      } else if (isPlaying) {
+        btnMusicToggle.textContent = '♪ INFINITY WAR: ON';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/70 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
+      } else {
+        btnMusicToggle.textContent = '♪ PLAY OST';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/60 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
+      }
+    }
+
+    function tryPlay() {
+      if (!wantPlaying || !ytReady || !ytPlayer) return;
+      try {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(58);
+        ytPlayer.playVideo();
+      } catch (_) {}
+    }
+
+    function unlockFromGesture() {
+      if (userUnlocked && isPlaying) return;
+      userUnlocked = true;
+      tryPlay();
+    }
+
+    function toggle() {
+      wantPlaying = !wantPlaying;
+      userUnlocked = true;
+      if (!wantPlaying && ytReady && ytPlayer) {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+        isPlaying = false;
+      } else if (wantPlaying) {
+        tryPlay();
+      }
+      updateLabel();
+    }
+
+    function init() {
+      updateLabel();
+      window.onYouTubeIframeAPIReady = () => {
+        if (!window.YT || !window.YT.Player) return;
+        ytPlayer = new window.YT.Player('ytMusicMount', {
+          height: '1',
+          width: '1',
+          videoId: DATA.YOUTUBE_VIDEO_ID,
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            loop: 1,
+            playlist: DATA.YOUTUBE_VIDEO_ID,
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            origin: window.location.origin
+          },
+          events: {
+            onReady: () => {
+              ytReady = true;
+              if (userUnlocked && wantPlaying) tryPlay();
+            },
+            onStateChange: (ev) => {
+              if (ev.data === window.YT.PlayerState.PLAYING) {
+                isPlaying = true;
+                updateLabel();
+              } else if (ev.data === window.YT.PlayerState.PAUSED) {
+                isPlaying = false;
+                updateLabel();
+              } else if (ev.data === window.YT.PlayerState.ENDED && wantPlaying) {
+                tryPlay();
+              }
+            }
+          }
+        });
+      };
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+
+    return { init, unlockFromGesture, toggle };
+  })();
 
   function getVoidAetherX() {
     return Math.round(R.getViewW() * 0.78);
@@ -227,6 +324,7 @@
     activeDialogueHandler = onContinue;
     dialogueContinueBtn.onclick = () => {
       if (dialogueContinueBtn.disabled) return;
+      Level1Music.unlockFromGesture();
       AUDIO.dialogueAdvance();
       const fn = activeDialogueHandler;
       activeDialogueHandler = null;
@@ -797,6 +895,7 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    Level1Music.unlockFromGesture();
     const k = e.key.toLowerCase();
     keys[k] = true;
 
@@ -840,6 +939,9 @@
   bindHold('btnTouchRight', 'arrowright');
   bindHold('btnTouchJump', ' ');
 
+  window.addEventListener('pointerdown', () => Level1Music.unlockFromGesture(), { once: true });
+  if (btnMusicToggle) btnMusicToggle.addEventListener('click', () => Level1Music.toggle());
+
   btnIgnitePowerStone.addEventListener('click', triggerPowerStoneBurn);
   btnRestartGame.addEventListener('click', resetStage1);
 
@@ -868,6 +970,7 @@
   window.addEventListener('load', () => {
     R.init(canvas);
     ARUCO.initMarkers();
+    Level1Music.init();
     startIntroDialogue();
     loop();
   });
