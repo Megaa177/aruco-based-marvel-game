@@ -31,10 +31,10 @@
   const objectiveText = document.getElementById('objectiveText');
   const btnMusicToggle = document.getElementById('btnMusicToggle');
 
+  const launchGateOverlay = document.getElementById('launchGateOverlay');
   const startScreenOverlay = document.getElementById('startScreenOverlay');
   const btnStartNewGame = document.getElementById('btnStartNewGame');
   const btnStartOptions = document.getElementById('btnStartOptions');
-  const btnStartMusicToggle = document.getElementById('btnStartMusicToggle');
   const btnStartGear = document.getElementById('btnStartGear');
   const startGearMenu = document.getElementById('startGearMenu');
   const btnCloseStartGear = document.getElementById('btnCloseStartGear');
@@ -93,44 +93,67 @@
     let userUnlocked = false;
     let isPlaying = false;
     let currentVideoId = START_SCREEN_VIDEO_ID;
+    let startScreenRevealed = false;
+    let pendingEnterOnReady = false;
+
+    function revealStartScreenTogether() {
+      if (startScreenRevealed) return;
+      startScreenRevealed = true;
+      if (startScreenOverlay) {
+        startScreenOverlay.classList.remove('opacity-0');
+        startScreenOverlay.classList.add('opacity-100');
+      }
+      if (launchGateOverlay) {
+        launchGateOverlay.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => launchGateOverlay.classList.add('hidden'), 520);
+      }
+    }
 
     function updateLabel() {
-      if (btnMusicToggle) {
-        if (!wantPlaying) {
-          btnMusicToggle.textContent = '♪ OST: OFF';
-          btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-white/15 font-pixel text-[10px] text-white/45 cursor-pointer shadow-lg';
-        } else if (isPlaying) {
-          btnMusicToggle.textContent = '♪ INFINITY WAR: ON';
-          btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/70 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
-        } else {
-          btnMusicToggle.textContent = '♪ PLAY OST';
-          btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/60 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
-        }
-      }
-      if (btnStartMusicToggle) {
-        if (!wantPlaying) {
-          btnStartMusicToggle.textContent = '♪ THEME: OFF';
-        } else if (isPlaying) {
-          btnStartMusicToggle.textContent = '♪ THEME: PLAYING';
-        } else {
-          btnStartMusicToggle.textContent = '♪ PLAY START THEME';
-        }
+      if (!btnMusicToggle) return;
+      if (!wantPlaying) {
+        btnMusicToggle.textContent = '♪ OST: OFF';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-white/15 font-pixel text-[10px] text-white/45 cursor-pointer shadow-lg';
+      } else if (isPlaying) {
+        btnMusicToggle.textContent = '♪ INFINITY WAR: ON';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/70 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
+      } else {
+        btnMusicToggle.textContent = '♪ PLAY OST';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/60 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
       }
     }
 
     function tryPlay() {
-      if (!wantPlaying || !ytReady || !ytPlayer) return;
+      if (!wantPlaying || !ytReady || !ytPlayer || isPlaying) return;
       try {
         ytPlayer.unMute();
-        ytPlayer.setVolume(62);
+        ytPlayer.setVolume(66);
         ytPlayer.playVideo();
       } catch (_) {}
+    }
+
+    function enterStartScreenWithAudio() {
+      userUnlocked = true;
+      wantPlaying = true;
+      if (ytReady && ytPlayer) {
+        try {
+          ytPlayer.unMute();
+          ytPlayer.setVolume(66);
+          ytPlayer.seekTo(0, true);
+          ytPlayer.playVideo();
+        } catch (_) {}
+        revealStartScreenTogether();
+      } else {
+        pendingEnterOnReady = true;
+        revealStartScreenTogether();
+      }
     }
 
     function switchTrack(videoId) {
       currentVideoId = videoId;
       wantPlaying = true;
       userUnlocked = true;
+      isPlaying = false;
       if (ytReady && ytPlayer) {
         try {
           ytPlayer.unMute();
@@ -143,7 +166,11 @@
     }
 
     function unlockFromGesture() {
-      if (userUnlocked && isPlaying) return;
+      if (state.phase === 'START_SCREEN' && !startScreenRevealed) {
+        enterStartScreenWithAudio();
+        return;
+      }
+      if (isPlaying || !wantPlaying) return;
       userUnlocked = true;
       tryPlay();
     }
@@ -184,31 +211,32 @@
             onReady: () => {
               ytReady = true;
               if (wantPlaying) {
-                tryPlay();
-                // If browser blocks cold unmuted autoplay, fallback silently to muted + instant unmute on first interaction
-                setTimeout(() => {
-                  if (!isPlaying && wantPlaying && ytPlayer) {
-                    try {
-                      ytPlayer.mute();
-                      ytPlayer.playVideo();
-                    } catch (_) {}
-                  }
-                }, 450);
+                try {
+                  ytPlayer.unMute();
+                  ytPlayer.setVolume(66);
+                  ytPlayer.playVideo();
+                } catch (_) {}
+                if (pendingEnterOnReady) {
+                  pendingEnterOnReady = false;
+                  revealStartScreenTogether();
+                }
               }
             },
             onStateChange: (ev) => {
               if (ev.data === window.YT.PlayerState.PLAYING) {
                 isPlaying = true;
-                if (userUnlocked && wantPlaying && ytPlayer && ytPlayer.isMuted && ytPlayer.isMuted()) {
-                  try { ytPlayer.unMute(); ytPlayer.setVolume(62); } catch (_) {}
+                // Audio actually started playing -> reveal Start Screen AT THE EXACT SAME MOMENT!
+                if (state.phase === 'START_SCREEN') {
+                  revealStartScreenTogether();
                 }
                 updateLabel();
-              } else if (ev.data === window.YT.PlayerState.CUED && wantPlaying) {
+              } else if (ev.data === window.YT.PlayerState.CUED && wantPlaying && userUnlocked) {
                 tryPlay();
               } else if (ev.data === window.YT.PlayerState.PAUSED) {
                 isPlaying = false;
                 updateLabel();
               } else if (ev.data === window.YT.PlayerState.ENDED && wantPlaying) {
+                isPlaying = false;
                 tryPlay();
               }
             }
@@ -220,7 +248,7 @@
       document.head.appendChild(tag);
     }
 
-    return { init, unlockFromGesture, toggle, switchTrack };
+    return { init, unlockFromGesture, enterStartScreenWithAudio, toggle, switchTrack };
   })();
 
   function getVoidAetherX() {
@@ -1003,12 +1031,14 @@
   bindHold('btnTouchRight', 'arrowright');
   bindHold('btnTouchJump', ' ');
 
+  if (launchGateOverlay) {
+    launchGateOverlay.addEventListener('click', () => Level1Music.enterStartScreenWithAudio());
+  }
   window.addEventListener('pointerdown', () => Level1Music.unlockFromGesture(), { passive: true });
-  window.addEventListener('mousemove', () => Level1Music.unlockFromGesture(), { once: true, passive: true });
   if (btnMusicToggle) btnMusicToggle.addEventListener('click', () => Level1Music.toggle());
-  if (btnStartMusicToggle) btnStartMusicToggle.addEventListener('click', () => Level1Music.toggle());
 
   function beginNewGameFromStartScreen() {
+    if (launchGateOverlay) launchGateOverlay.classList.add('hidden');
     if (startScreenOverlay) startScreenOverlay.classList.add('hidden');
     if (startOptionsModal) startOptionsModal.classList.add('hidden');
     if (startGearMenu) startGearMenu.classList.add('hidden');
@@ -1102,6 +1132,7 @@
     ARUCO.initMarkers();
     const skipStart = new URLSearchParams(window.location.search).get('skipStart') === '1';
     if (skipStart && startScreenOverlay) {
+      if (launchGateOverlay) launchGateOverlay.classList.add('hidden');
       startScreenOverlay.classList.add('hidden');
       Level1Music.init(DATA.YOUTUBE_VIDEO_ID);
       startIntroDialogue();

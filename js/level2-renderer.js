@@ -19,6 +19,12 @@ window.Level2Renderer = (() => {
   let canvasRef = null;
   let ctx = null;
 
+  // User-provided Vormir Eclipse Sky Reference Image (used ONLY for the sky layer!)
+  const vormirSkyImg = new Image();
+  let vormirSkyLoaded = false;
+  vormirSkyImg.onload = () => { vormirSkyLoaded = true; };
+  vormirSkyImg.src = 'assets/vormir_sky.jpg';
+
   // Gently drifting Vormir snowfall
   const SNOW = Array.from({ length: 110 }, (_, i) => ({
     nx: ((i * 53 + (i % 7) * 19) % 1000) / 1000,
@@ -91,52 +97,69 @@ window.Level2Renderer = (() => {
    * --------------------------------------------------------------------------
    */
   function drawVormirCliffWorld(camX, tick, sacrificeCharge = 0) {
-    // 1. Deep Moody Indigo-Violet Twilight Sky
-    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-    sky.addColorStop(0.0, '#050711');
-    sky.addColorStop(0.38, '#12152a');
-    sky.addColorStop(0.72, '#241e38');
-    sky.addColorStop(1.0, '#36263f');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, viewW, VIEW_H);
+    // 1. VORMIR ECLIPSE SKY (Matches user's uploaded Vormir eclipse sky image — sky layer only!)
+    const skyH = Math.round(GROUND_Y * 0.92);
+    if (vormirSkyLoaded && vormirSkyImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      // Crop ONLY the upper ~46% sky + blazing solar eclipse clouds from vormir_sky.jpg
+      const srcW = vormirSkyImg.naturalWidth;
+      const srcH = Math.round(vormirSkyImg.naturalHeight * 0.46);
+      // Gentle cinematic parallax across the wide eclipsed sky
+      const panOffset = Math.round(camX * 0.045);
+      const drawW = viewW + 90;
+      ctx.drawImage(vormirSkyImg, 0, 0, srcW, srcH, -panOffset, 0, drawW, skyH);
+      ctx.restore();
 
-    // Faint twilight stars
-    STARS.forEach((s) => {
-      const sx = ((s.nx * viewW - camX * 0.06) % viewW + viewW) % viewW;
-      ctx.globalAlpha = 0.25 + 0.55 * Math.abs(Math.sin(tick * 0.03 + s.phase));
-      px(sx, s.y, s.size, s.size, '#e2e8f0');
-    });
-    ctx.globalAlpha = 1;
+      // Subtle living diamond-ring shimmer pulsing softly on the eclipse rim
+      const pulseX = Math.round(drawW * 0.50 - panOffset);
+      const pulseY = Math.round(skyH * 0.42);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const glowA = 0.14 + 0.08 * Math.sin(tick * 0.04);
+      const eg = ctx.createRadialGradient(pulseX, pulseY, 10, pulseX, pulseY, 130);
+      eg.addColorStop(0.0, `rgba(255, 226, 178, ${glowA})`);
+      eg.addColorStop(0.35, `rgba(244, 114, 148, ${glowA * 0.65})`);
+      eg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = eg;
+      ctx.fillRect(pulseX - 130, pulseY - 130, 260, 260);
+      ctx.restore();
 
-    // 2. Iconic Vormir Eclipsed Planet & Glowing Amber-Violet Corona
-    const eclipseX = Math.round(viewW * 0.68 - camX * 0.09);
-    const eclipseY = 82;
-    const corona = ctx.createRadialGradient(eclipseX, eclipseY, 26, eclipseX, eclipseY, 145);
-    corona.addColorStop(0.0, 'rgba(245, 158, 11, 0.36)');
-    corona.addColorStop(0.28, 'rgba(139, 92, 246, 0.24)');
-    corona.addColorStop(1.0, 'rgba(18, 21, 42, 0)');
-    ctx.fillStyle = corona;
-    ctx.fillRect(eclipseX - 145, eclipseY - 145, 290, 290);
+      // Smoothly blend the bottom of the eclipse sky into Vormir's lower dark abyss
+      const skySeam = ctx.createLinearGradient(0, skyH - 55, 0, VIEW_H);
+      skySeam.addColorStop(0.0, 'rgba(19, 18, 34, 0)');
+      skySeam.addColorStop(0.45, '#17162a');
+      skySeam.addColorStop(1.0, '#0f1020');
+      ctx.fillStyle = skySeam;
+      ctx.fillRect(0, skyH - 55, viewW, VIEW_H - (skyH - 55));
+    } else {
+      // Painterly fallback matching the exact indigo-plum-crimson eclipse sky palette while image loads
+      const sky = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+      sky.addColorStop(0.0, '#080c1c');
+      sky.addColorStop(0.35, '#1c1830');
+      sky.addColorStop(0.68, '#3b2038');
+      sky.addColorStop(1.0, '#141324');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, viewW, VIEW_H);
 
-    // Dark eclipsed planet disc with crisp pale-gold crescent rim
-    ctx.beginPath();
-    ctx.arc(eclipseX, eclipseY, 34, 0, Math.PI * 2);
-    ctx.fillStyle = '#090b16';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+      const eclipseX = Math.round(viewW * 0.50 - camX * 0.05);
+      const eclipseY = 92;
+      const corona = ctx.createRadialGradient(eclipseX + 10, eclipseY + 8, 22, eclipseX, eclipseY, 155);
+      corona.addColorStop(0.0, 'rgba(255, 232, 194, 0.72)');
+      corona.addColorStop(0.28, 'rgba(225, 86, 118, 0.42)');
+      corona.addColorStop(0.65, 'rgba(92, 42, 86, 0.22)');
+      corona.addColorStop(1.0, 'rgba(18, 21, 42, 0)');
+      ctx.fillStyle = corona;
+      ctx.fillRect(eclipseX - 155, eclipseY - 155, 310, 310);
 
-    // Tilted celestial ring around Vormir's eclipsed orb
-    ctx.save();
-    ctx.translate(eclipseX, eclipseY);
-    ctx.rotate(-0.24);
-    ctx.strokeStyle = 'rgba(216, 180, 254, 0.35)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 72, 14, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+      ctx.beginPath();
+      ctx.arc(eclipseX, eclipseY, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#180d18';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 232, 190, 0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
 
     // 3. Distant Jagged Obsidian Mountain Peaks (0.18x parallax)
     const mShift = camX * 0.18;

@@ -38,8 +38,21 @@
     <div id="ytMusicMount"></div>
   </div>
 
-  <!-- START SCREEN OVERLAY (Smiling Thanos Portrait + "It's Been A Long, Long Time" Audio) -->
-  <div id="startScreenOverlay" class="fixed inset-0 z-50 bg-[#08050a] flex flex-col items-center justify-between overflow-hidden">
+  <!-- Minimal Launch Curtain (only shown if browser autoplay policy requires 1 click so Start Screen + Audio always launch TOGETHER) -->
+  <div id="launchGateOverlay" class="fixed inset-0 z-[55] bg-[#040308] flex flex-col items-center justify-center px-6 cursor-pointer transition-opacity duration-500">
+    <p class="font-pixel text-[10px] sm:text-xs text-purple-300/80 tracking-[0.32em] mb-3">
+      SIX STONES &bull; ONE DESTINY
+    </p>
+    <h1 class="font-retro text-xl sm:text-3xl text-[#f7d58b] tracking-wider mb-6 text-center" style="text-shadow: 0 0 22px rgba(192, 132, 252, 0.55);">
+      INFINITY QUEST
+    </h1>
+    <p id="launchGateHint" class="font-pixel text-[11px] sm:text-xs text-white/75 tracking-widest animate-pulse">
+      CLICK OR PRESS ANY KEY TO ENTER
+    </p>
+  </div>
+
+  <!-- START SCREEN OVERLAY (Smiling Thanos Portrait + Auto-Synced "It's Been A Long, Long Time" Audio) -->
+  <div id="startScreenOverlay" class="fixed inset-0 z-50 bg-[#08050a] flex flex-col items-center justify-between overflow-hidden opacity-0 transition-opacity duration-700">
     <!-- Full-Bleed Smiling Thanos Background -->
     <img
       src="assets/thanos_start.webp"
@@ -52,15 +65,8 @@
       style="background: radial-gradient(ellipse at 50% 38%, rgba(0,0,0,0.05) 30%, rgba(4,3,8,0.82) 92%), linear-gradient(to top, rgba(4,3,8,0.96) 0%, rgba(4,3,8,0.58) 32%, rgba(4,3,8,0.0) 58%);"
     ></div>
 
-    <!-- Top Bar on Start Screen: Clean Right-Side Audio Toggle & Settings Gear (Download ArUco PNG) -->
+    <!-- Top Bar on Start Screen: Clean Settings Gear Only (Download ArUco PNG inside — no audio button!) -->
     <div class="relative z-20 w-full px-5 pt-4 flex items-center justify-end gap-2">
-      <button
-        id="btnStartMusicToggle"
-        class="px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 border border-[#f7d58b]/60 font-pixel text-[10px] text-[#f7d58b] cursor-pointer transition-all shadow-lg"
-      >
-        &#9834; THEME: ON
-      </button>
-
       <div class="relative">
         <button
           id="btnStartGear"
