@@ -37,6 +37,7 @@
   const canvas = document.getElementById('gameCanvas');
   const objectiveText = document.getElementById('objectiveText');
   const btnMusicToggle = document.getElementById('btnMusicToggle');
+  const btnPreEndAudio = document.getElementById('btnPreEndAudio');
   const btnEndScreenAudio = document.getElementById('btnEndScreenAudio');
 
   const dialogueOverlay = document.getElementById('dialogueOverlay');
@@ -107,6 +108,8 @@
     let onTrackEndedCb = null;
     let volFadeTimer = null;
     let trackConfirmedPlaying = false;
+    let desiredTargetVol = 78;
+    let desiredFadeMs = 0;
 
     function clearVolFade() {
       if (volFadeTimer) {
@@ -140,18 +143,22 @@
       }
     }
 
-    function updateButtons() {
+    function updateButtons(errText = null) {
+      const playingNow = isPlaying && !userMuted;
       if (btnMusicToggle) {
-        if (isPlaying && !userMuted) {
+        if (playingNow) {
           btnMusicToggle.textContent = '♪ OST: PLAYING';
           btnMusicToggle.className = 'px-2.5 py-2 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400 font-pixel text-[10px] text-emerald-200 transition-all cursor-pointer shadow-lg';
         } else {
-          btnMusicToggle.textContent = '♪ PLAY OST';
+          btnMusicToggle.textContent = errText || '♪ PLAY OST';
           btnMusicToggle.className = 'px-2.5 py-2 rounded-lg bg-[#090c14]/90 hover:bg-[#111726] border border-emerald-400/40 hover:border-emerald-300 font-pixel text-[10px] text-emerald-200 transition-all cursor-pointer shadow-lg';
         }
       }
+      if (btnPreEndAudio) {
+        btnPreEndAudio.textContent = playingNow ? '♪ AUDIO: PLAYING' : (errText || '♪ PLAY AUDIO');
+      }
       if (btnEndScreenAudio) {
-        btnEndScreenAudio.textContent = (isPlaying && !userMuted) ? '♪ OST: PLAYING' : '♪ PLAY OST';
+        btnEndScreenAudio.textContent = playingNow ? '♪ OST: PLAYING' : (errText || '♪ PLAY OST');
       }
     }
 
@@ -161,9 +168,8 @@
       if (!isReady || !player) return;
       try {
         player.unMute();
-        player.setVolume(72);
+        player.setVolume(desiredTargetVol);
         player.playVideo();
-        isPlaying = true;
       } catch {}
       updateButtons();
     }
@@ -184,13 +190,15 @@
       else play();
     }
 
-    function switchTrack(videoId, { loop = true, startVol = 76, fadeToVol = null, fadeMs = 1800, onEnded = null } = {}) {
+    function switchTrack(videoId, { loop = true, startVol = 80, fadeToVol = null, fadeMs = 1800, onEnded = null } = {}) {
       currentVideoId = videoId;
       shouldLoop = loop;
       onTrackEndedCb = onEnded;
       trackConfirmedPlaying = false;
       userMuted = false;
       pendingAutoPlay = false;
+      desiredTargetVol = fadeToVol !== null ? fadeToVol : startVol;
+      desiredFadeMs = fadeToVol !== null ? fadeMs : 0;
       clearVolFade();
       if (isReady && player) {
         try {
@@ -198,8 +206,6 @@
           player.setVolume(startVol);
           player.loadVideoById({ videoId, startSeconds: 0 });
           player.playVideo();
-          isPlaying = true;
-          if (fadeToVol !== null) fadeVolumeTo(fadeToVol, fadeMs);
         } catch {}
       } else {
         pendingAutoPlay = true;
@@ -217,39 +223,63 @@
       window.addEventListener('pointerdown', unlockOnFirstGesture, { passive: true });
       window.addEventListener('keydown', unlockOnFirstGesture, { passive: true });
       if (btnMusicToggle) btnMusicToggle.addEventListener('click', toggle);
+      if (btnPreEndAudio) btnPreEndAudio.addEventListener('click', toggle);
       if (btnEndScreenAudio) btnEndScreenAudio.addEventListener('click', toggle);
 
       window.onYouTubeIframeAPIReady = () => {
         if (!window.YT || !window.YT.Player) return;
         player = new window.YT.Player('ytMusicMount', {
-          width: '1',
-          height: '1',
+          width: '200',
+          height: '200',
           videoId: currentVideoId,
           playerVars: {
-            autoplay: 0,
+            autoplay: 1,
             controls: 0,
+            enablejsapi: 1,
             start: DATA.GAMEPLAY_OST_START || 0,
             playsinline: 1,
             rel: 0,
-            modestbranding: 1
+            modestbranding: 1,
+            origin: window.location.origin
           },
           events: {
             onReady: () => {
               isReady = true;
-              try { player.setVolume(72); } catch {}
-              if (pendingAutoPlay && !userMuted) play();
+              try {
+                player.unMute();
+                player.setVolume(desiredTargetVol);
+              } catch {}
+              if (!userMuted) {
+                try {
+                  player.loadVideoById({ videoId: currentVideoId, startSeconds: currentVideoId === DATA.GAMEPLAY_OST_ID ? (DATA.GAMEPLAY_OST_START || 0) : 0 });
+                  player.playVideo();
+                } catch {}
+              }
             },
             onStateChange: (ev) => {
               if (ev.data === window.YT.PlayerState.PLAYING) {
                 isPlaying = true;
                 pendingAutoPlay = false;
                 try {
+                  player.unMute();
                   const vid = player.getVideoData && player.getVideoData().video_id;
-                  if (!vid || vid === currentVideoId) trackConfirmedPlaying = true;
+                  if (!vid || vid === currentVideoId) {
+                    if (!trackConfirmedPlaying && desiredFadeMs > 0) {
+                      fadeVolumeTo(desiredTargetVol, desiredFadeMs);
+                    } else if (!trackConfirmedPlaying) {
+                      player.setVolume(desiredTargetVol);
+                    }
+                    trackConfirmedPlaying = true;
+                  }
                 } catch {
                   trackConfirmedPlaying = true;
                 }
                 updateButtons();
+              } else if (ev.data === window.YT.PlayerState.CUED && !userMuted) {
+                try {
+                  player.unMute();
+                  player.playVideo();
+                } catch {}
               } else if (ev.data === window.YT.PlayerState.ENDED) {
                 if (shouldLoop && !userMuted && player) {
                   try {
@@ -267,6 +297,11 @@
                 isPlaying = false;
                 updateButtons();
               }
+            },
+            onError: (ev) => {
+              console.warn('[Level4Music] YouTube embed error:', ev.data, 'for video:', currentVideoId);
+              isPlaying = false;
+              updateButtons(`♪ YT ERR ${ev.data}`);
             }
           }
         });
@@ -896,13 +931,20 @@
     state.preEndTransitioning = true;
     clearTypewriterTimers();
 
-    // Step 1: Softly dissolve the last Thanos quote & fade out monologue audio
+    // Step 1: Softly dissolve the last Thanos quote & immediately start loading Doomsday OST smoothly!
     preEndQuoteWrap.classList.remove('opacity-100', 'translate-y-0');
     preEndQuoteWrap.classList.add('opacity-0', '-translate-y-2');
     if (btnSkipPreEnd) btnSkipPreEnd.classList.add('opacity-0', 'pointer-events-none');
-    Level4Music.fadeVolumeTo(0, 950);
 
-    // Step 2: Mount Doom End Screen transparently & slowly glide into Iron Man HUD + Doomsday OST!
+    // Switch synchronously (preserves user gesture if SKIP clicked!) starting softly at vol 18 -> 84!
+    Level4Music.switchTrack(DATA.END_SCREEN_OST_ID, {
+      loop: true,
+      startVol: 18,
+      fadeToVol: 84,
+      fadeMs: 2400
+    });
+
+    // Step 2: Mount Doom End Screen transparently & slowly glide into Iron Man HUD!
     typewriterTimers.push(setTimeout(() => {
       state.phase = 'DOOM_END_SCREEN';
       updateHUD();
@@ -917,13 +959,6 @@
 
       doomEndScreen.classList.remove('hidden', 'opacity-100');
       doomEndScreen.classList.add('opacity-0');
-
-      Level4Music.switchTrack(DATA.END_SCREEN_OST_ID, {
-        loop: true,
-        startVol: 6,
-        fadeToVol: 82,
-        fadeMs: 2600
-      });
 
       // Trigger silky 2.4s opacity crossfade + 9s slow zoom-out reveal!
       requestAnimationFrame(() => {

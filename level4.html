@@ -60,8 +60,10 @@
 </head>
 <body class="w-full h-full bg-[#020306] font-sans antialiased overflow-hidden flex flex-col justify-between">
 
-  <!-- Hidden 1x1 YouTube IFrame OST Player (Gameplay: Vormir full OST | End Screen: Avengers Doomsday OST) -->
-  <div id="ytMusicMount" class="fixed -left-[9999px] -top-[9999px] w-[1px] h-[1px] opacity-0 pointer-events-none overflow-hidden" aria-hidden="true"></div>
+  <!-- On-Screen Invisible 200x200 YouTube IFrame OST Player (Gameplay: Vormir | Pre-End: DoLkId7424E | Doom End: _e2zsZGYQ_g) -->
+  <div class="fixed bottom-0 left-0 w-[200px] h-[200px] opacity-[0.001] pointer-events-none overflow-hidden z-0" aria-hidden="true">
+    <div id="ytMusicMount"></div>
+  </div>
 
   <!-- TOP BAR: ALL 6 INFINITY STONES, OBJECTIVE, OST TOGGLE & GEAR -->
   <header class="w-full px-4 pt-3 pb-1.5 flex items-center justify-between gap-2 z-20 shrink-0">
@@ -350,6 +352,14 @@
 
   <!-- PRE-END PITCH-BLACK SCREEN: THANOS MONOLOGUE SYNCED TO DoLkId7424E -->
   <div id="preEndBlackScreen" class="hidden fixed inset-0 z-[48] bg-black flex flex-col items-center justify-center px-6 opacity-0">
+    <!-- Top-Right Pre-End Audio Toggle -->
+    <button
+      id="btnPreEndAudio"
+      class="absolute top-4 right-4 z-20 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-[#f7d58b]/40 font-pixel text-[10px] text-[#f7d58b] cursor-pointer transition-all"
+    >
+      &#9834; AUDIO: PLAYING
+    </button>
+
     <div id="preEndQuoteWrap" class="max-w-3xl w-full text-center opacity-0 translate-y-3">
       <p id="preEndSpeaker" class="font-pixel text-[11px] sm:text-xs tracking-[0.35em] text-purple-300/80 mb-5 uppercase">
         THANOS

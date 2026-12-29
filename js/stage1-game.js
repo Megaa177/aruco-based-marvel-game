@@ -35,10 +35,17 @@
   const btnStartNewGame = document.getElementById('btnStartNewGame');
   const btnStartOptions = document.getElementById('btnStartOptions');
   const btnStartMusicToggle = document.getElementById('btnStartMusicToggle');
+  const btnStartGear = document.getElementById('btnStartGear');
+  const startGearMenu = document.getElementById('startGearMenu');
+  const btnCloseStartGear = document.getElementById('btnCloseStartGear');
+  const btnStartDownloadAruco = document.getElementById('btnStartDownloadAruco');
+  const btnStartGearSfx = document.getElementById('btnStartGearSfx');
+  const btnStartGearHowTo = document.getElementById('btnStartGearHowTo');
   const startOptionsModal = document.getElementById('startOptionsModal');
   const btnCloseStartOptions = document.getElementById('btnCloseStartOptions');
   const btnCloseStartOptionsBottom = document.getElementById('btnCloseStartOptionsBottom');
   const btnOptionsSfx = document.getElementById('btnOptionsSfx');
+  const btnOptionsDownloadAruco = document.getElementById('btnOptionsDownloadAruco');
 
   const dialogueOverlay = document.getElementById('dialogueOverlay');
   const dialogueCard = document.getElementById('dialogueCard');
@@ -159,12 +166,13 @@
       window.onYouTubeIframeAPIReady = () => {
         if (!window.YT || !window.YT.Player) return;
         ytPlayer = new window.YT.Player('ytMusicMount', {
-          height: '1',
-          width: '1',
+          height: '200',
+          width: '200',
           videoId: currentVideoId,
           playerVars: {
-            autoplay: 0,
+            autoplay: 1,
             controls: 0,
+            enablejsapi: 1,
             loop: 1,
             playlist: currentVideoId,
             rel: 0,
@@ -175,12 +183,28 @@
           events: {
             onReady: () => {
               ytReady = true;
-              if (userUnlocked && wantPlaying) tryPlay();
+              if (wantPlaying) {
+                tryPlay();
+                // If browser blocks cold unmuted autoplay, fallback silently to muted + instant unmute on first interaction
+                setTimeout(() => {
+                  if (!isPlaying && wantPlaying && ytPlayer) {
+                    try {
+                      ytPlayer.mute();
+                      ytPlayer.playVideo();
+                    } catch (_) {}
+                  }
+                }, 450);
+              }
             },
             onStateChange: (ev) => {
               if (ev.data === window.YT.PlayerState.PLAYING) {
                 isPlaying = true;
+                if (userUnlocked && wantPlaying && ytPlayer && ytPlayer.isMuted && ytPlayer.isMuted()) {
+                  try { ytPlayer.unMute(); ytPlayer.setVolume(62); } catch (_) {}
+                }
                 updateLabel();
+              } else if (ev.data === window.YT.PlayerState.CUED && wantPlaying) {
+                tryPlay();
               } else if (ev.data === window.YT.PlayerState.PAUSED) {
                 isPlaying = false;
                 updateLabel();
@@ -980,33 +1004,73 @@
   bindHold('btnTouchJump', ' ');
 
   window.addEventListener('pointerdown', () => Level1Music.unlockFromGesture(), { passive: true });
+  window.addEventListener('mousemove', () => Level1Music.unlockFromGesture(), { once: true, passive: true });
   if (btnMusicToggle) btnMusicToggle.addEventListener('click', () => Level1Music.toggle());
   if (btnStartMusicToggle) btnStartMusicToggle.addEventListener('click', () => Level1Music.toggle());
 
   function beginNewGameFromStartScreen() {
     if (startScreenOverlay) startScreenOverlay.classList.add('hidden');
     if (startOptionsModal) startOptionsModal.classList.add('hidden');
+    if (startGearMenu) startGearMenu.classList.add('hidden');
     Level1Music.switchTrack(DATA.YOUTUBE_VIDEO_ID);
     resetStage1();
+  }
+
+  function downloadArucoSheetNow() {
+    const dlBtn = document.getElementById('btnDownloadSheet');
+    if (dlBtn) {
+      dlBtn.click();
+    } else {
+      const a = document.createElement('a');
+      a.href = '/api/markers-sheet';
+      a.download = 'aruco_markers_0_to_3.png';
+      a.click();
+    }
+  }
+
+  function toggleSfxAcrossUi() {
+    const muted = AUDIO.toggleMute();
+    if (btnOptionsSfx) btnOptionsSfx.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
+    if (btnStartGearSfx) btnStartGearSfx.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
+    const soundBtn = document.getElementById('btnSound');
+    if (soundBtn) soundBtn.textContent = muted ? 'AUDIO: OFF' : 'AUDIO: ON';
   }
 
   if (btnStartNewGame) btnStartNewGame.addEventListener('click', beginNewGameFromStartScreen);
   if (btnStartOptions) {
     btnStartOptions.addEventListener('click', () => {
+      if (startGearMenu) startGearMenu.classList.add('hidden');
+      if (startOptionsModal) startOptionsModal.classList.remove('hidden');
+    });
+  }
+  if (btnStartGear) {
+    btnStartGear.addEventListener('click', () => {
+      if (startGearMenu) startGearMenu.classList.toggle('hidden');
+    });
+  }
+  if (btnCloseStartGear) {
+    btnCloseStartGear.addEventListener('click', () => {
+      if (startGearMenu) startGearMenu.classList.add('hidden');
+    });
+  }
+  if (btnStartDownloadAruco) {
+    btnStartDownloadAruco.addEventListener('click', () => {
+      downloadArucoSheetNow();
+      if (startGearMenu) startGearMenu.classList.add('hidden');
+    });
+  }
+  if (btnOptionsDownloadAruco) btnOptionsDownloadAruco.addEventListener('click', downloadArucoSheetNow);
+  if (btnStartGearSfx) btnStartGearSfx.addEventListener('click', toggleSfxAcrossUi);
+  if (btnStartGearHowTo) {
+    btnStartGearHowTo.addEventListener('click', () => {
+      if (startGearMenu) startGearMenu.classList.add('hidden');
       if (startOptionsModal) startOptionsModal.classList.remove('hidden');
     });
   }
   const closeStartOpts = () => { if (startOptionsModal) startOptionsModal.classList.add('hidden'); };
   if (btnCloseStartOptions) btnCloseStartOptions.addEventListener('click', closeStartOpts);
   if (btnCloseStartOptionsBottom) btnCloseStartOptionsBottom.addEventListener('click', closeStartOpts);
-  if (btnOptionsSfx) {
-    btnOptionsSfx.addEventListener('click', (e) => {
-      const muted = AUDIO.toggleMute();
-      e.target.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
-      const soundBtn = document.getElementById('btnSound');
-      if (soundBtn) soundBtn.textContent = muted ? 'AUDIO: OFF' : 'AUDIO: ON';
-    });
-  }
+  if (btnOptionsSfx) btnOptionsSfx.addEventListener('click', toggleSfxAcrossUi);
 
   btnIgnitePowerStone.addEventListener('click', triggerPowerStoneBurn);
   btnRestartGame.addEventListener('click', resetStage1);
