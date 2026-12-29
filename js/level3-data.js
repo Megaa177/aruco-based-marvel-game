@@ -5,6 +5,10 @@
  * ============================================================================
  */
 window.LEVEL3_DATA = {
+  YOUTUBE_VIDEO_ID: '_YgMsoLNWSA', // Battle On TITAN Soundtrack (Alan Silvestri)
+  MUSIC_START_SEC: 378,            // 6:18
+  MUSIC_END_SEC: 449,              // 7:29
+
   INTRO_DIALOGUES: [
     {
       speaker: 'DOCTOR STRANGE',

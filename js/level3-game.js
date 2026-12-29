@@ -24,6 +24,7 @@
   const objectiveText = document.getElementById('objectiveText');
   const strikePill = document.getElementById('strikePill');
   const strikeValue = document.getElementById('strikeValue');
+  const btnMusicToggle = document.getElementById('btnMusicToggle');
 
   const dialogueOverlay = document.getElementById('dialogueOverlay');
   const dialogueCard = document.getElementById('dialogueCard');
@@ -64,6 +65,126 @@
 
   const keys = {};
   let tick = 0;
+
+  // --------------------------------------------------------------------------
+  // YOUTUBE OST PLAYER — Battle On TITAN (_YgMsoLNWSA) STRICTLY 6:18 -> 7:29
+  // --------------------------------------------------------------------------
+  const TitanMusic = (() => {
+    const START = DATA.MUSIC_START_SEC; // 378s (6:18)
+    const END = DATA.MUSIC_END_SEC;     // 449s (7:29)
+
+    let ytPlayer = null;
+    let ytReady = false;
+    let wantPlaying = true;
+    let userUnlocked = false;
+    let isPlaying = false;
+
+    function updateLabel() {
+      if (!btnMusicToggle) return;
+      if (!wantPlaying) {
+        btnMusicToggle.textContent = '♪ OST: OFF';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-white/15 font-pixel text-[10px] text-white/45 cursor-pointer shadow-lg';
+      } else if (isPlaying) {
+        btnMusicToggle.textContent = '♪ TITAN OST: ON';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-amber-950/75 border border-amber-400/60 font-pixel text-[10px] text-amber-200 cursor-pointer shadow-lg';
+      } else {
+        btnMusicToggle.textContent = '♪ PLAY OST';
+        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/60 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
+      }
+    }
+
+    function playClip() {
+      if (!wantPlaying || !ytReady || !ytPlayer) return;
+      try {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(60);
+        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+        if (cur < START - 0.5 || cur >= END - 0.5) {
+          ytPlayer.seekTo(START, true);
+        }
+        ytPlayer.playVideo();
+      } catch (_) {}
+    }
+
+    function unlockFromGesture() {
+      if (userUnlocked && isPlaying) return;
+      userUnlocked = true;
+      playClip();
+    }
+
+    function toggle() {
+      wantPlaying = !wantPlaying;
+      userUnlocked = true;
+      if (!wantPlaying && ytReady && ytPlayer) {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+        isPlaying = false;
+      } else if (wantPlaying) {
+        playClip();
+      }
+      updateLabel();
+    }
+
+    function init() {
+      updateLabel();
+      window.onYouTubeIframeAPIReady = () => {
+        if (!window.YT || !window.YT.Player) return;
+        ytPlayer = new window.YT.Player('ytMusicMount', {
+          height: '1',
+          width: '1',
+          videoId: DATA.YOUTUBE_VIDEO_ID,
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            start: START,
+            end: END,
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            origin: window.location.origin
+          },
+          events: {
+            onReady: () => {
+              ytReady = true;
+              try { ytPlayer.seekTo(START, true); ytPlayer.pauseVideo(); } catch (_) {}
+              if (userUnlocked && wantPlaying) playClip();
+            },
+            onStateChange: (ev) => {
+              if (ev.data === window.YT.PlayerState.PLAYING) {
+                isPlaying = true;
+                updateLabel();
+              } else if (ev.data === window.YT.PlayerState.PAUSED) {
+                isPlaying = false;
+                updateLabel();
+              } else if (ev.data === window.YT.PlayerState.ENDED && wantPlaying) {
+                try {
+                  ytPlayer.seekTo(START, true);
+                  ytPlayer.playVideo();
+                } catch (_) {}
+              }
+            }
+          }
+        });
+      };
+
+      // Strictly enforce the 6:18 (378s) -> 7:29 (449s) loop window
+      setInterval(() => {
+        if (!ytReady || !ytPlayer || !wantPlaying || !isPlaying) return;
+        try {
+          const t = ytPlayer.getCurrentTime();
+          if (t >= END || t < START - 1) {
+            ytPlayer.seekTo(START, true);
+            ytPlayer.playVideo();
+          }
+        } catch (_) {}
+      }, 250);
+
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+
+    return { init, unlockFromGesture, toggle };
+  })();
 
   function clampCamera(targetX) {
     const maxCam = Math.max(0, R.WORLD_W - R.getViewW());
@@ -248,6 +369,7 @@
     activeDialogueHandler = onContinue;
     dialogueContinueBtn.onclick = () => {
       if (dialogueContinueBtn.disabled) return;
+      TitanMusic.unlockFromGesture();
       AUDIO.dialogueAdvance();
       const fn = activeDialogueHandler;
       activeDialogueHandler = null;
@@ -998,6 +1120,7 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    TitanMusic.unlockFromGesture();
     const k = e.key.toLowerCase();
     keys[k] = true;
 
@@ -1053,6 +1176,9 @@
   bindHold('btnTouchRight', 'arrowright');
   bindHold('btnTouchJump', ' ');
 
+  window.addEventListener('pointerdown', () => TitanMusic.unlockFromGesture(), { once: true });
+  if (btnMusicToggle) btnMusicToggle.addEventListener('click', () => TitanMusic.toggle());
+
   btnShatterIllusion.addEventListener('click', triggerRealityShatter);
   btnQteMash.addEventListener('click', handleQteMash);
   btnRestartLevel3.addEventListener('click', () => resetLevel3(false));
@@ -1088,6 +1214,7 @@
   window.addEventListener('load', () => {
     R.init(canvas);
     ARUCO.initMarkers();
+    TitanMusic.init();
     startSpaceStoneSpawn();
     loop();
   });
