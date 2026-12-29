@@ -30,10 +30,28 @@
   </script>
 
   <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    @keyframes doomCursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .doom-cursor {
+      display: inline-block;
+      width: 0.65em;
+      height: 1.05em;
+      margin-left: 4px;
+      vertical-align: -0.15em;
+      background: #4ade80;
+      animation: doomCursorBlink 0.75s infinite;
+    }
+  </style>
 </head>
 <body class="w-full h-full bg-[#020306] font-sans antialiased overflow-hidden flex flex-col justify-between">
 
-  <!-- TOP BAR: ALL 6 INFINITY STONES, OBJECTIVE & GEAR -->
+  <!-- Hidden 1x1 YouTube IFrame OST Player (Gameplay: Vormir full OST | End Screen: Avengers Doomsday OST) -->
+  <div id="ytMusicMount" class="fixed -left-[9999px] -top-[9999px] w-[1px] h-[1px] opacity-0 pointer-events-none overflow-hidden" aria-hidden="true"></div>
+
+  <!-- TOP BAR: ALL 6 INFINITY STONES, OBJECTIVE, OST TOGGLE & GEAR -->
   <header class="w-full px-4 pt-3 pb-1.5 flex items-center justify-between gap-2 z-20 shrink-0">
     <div class="flex flex-wrap items-center gap-2">
       <!-- Complete 6-Stone Infinity Gauntlet HUD -->
@@ -66,30 +84,41 @@
       </div>
     </div>
 
-    <!-- Top-Right Pixel Gear Settings & ArUco Button -->
-    <button
-      id="btnGearSettings"
-      class="relative p-2 rounded-lg bg-[#090c14]/90 hover:bg-[#111726] border border-white/15 hover:border-[#f7d58b] text-white transition-all cursor-pointer shadow-lg group"
-      title="ArUco Webcam & Level 4 Settings"
-      aria-label="Settings and ArUco Tracking"
-    >
-      <svg class="w-5 h-5 text-white group-hover:rotate-45 transition-transform duration-200 pixelated" viewBox="0 0 16 16" fill="currentColor">
-        <path d="M7 1h2v2h1.5l1.4-1.4 1.4 1.4L11.9 4.4V6h2v2h-2v1.6l1.4 1.4-1.4 1.4-1.4-1.4H9v2H7v-2H5.5l-1.4 1.4-1.4-1.4 1.4-1.4V8h-2V6h2V4.4L2.7 3l1.4-1.4L5.5 3H7V1zm1 4a2 2 0 100 4 2 2 0 000-4z"/>
-      </svg>
-      <span id="gearCamDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-[#090c14]"></span>
-    </button>
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Music Toggle Pill -->
+      <button
+        id="btnMusicToggle"
+        class="px-2.5 py-2 rounded-lg bg-[#090c14]/90 hover:bg-[#111726] border border-emerald-400/40 hover:border-emerald-300 font-pixel text-[10px] text-emerald-200 transition-all cursor-pointer shadow-lg"
+        title="Toggle Wakanda OST"
+      >
+        &#9834; PLAY OST
+      </button>
+
+      <!-- Top-Right Pixel Gear Settings & ArUco Button -->
+      <button
+        id="btnGearSettings"
+        class="relative p-2 rounded-lg bg-[#090c14]/90 hover:bg-[#111726] border border-white/15 hover:border-[#f7d58b] text-white transition-all cursor-pointer shadow-lg group"
+        title="ArUco Webcam & Level 4 Settings"
+        aria-label="Settings and ArUco Tracking"
+      >
+        <svg class="w-5 h-5 text-white group-hover:rotate-45 transition-transform duration-200 pixelated" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M7 1h2v2h1.5l1.4-1.4 1.4 1.4L11.9 4.4V6h2v2h-2v1.6l1.4 1.4-1.4 1.4-1.4-1.4H9v2H7v-2H5.5l-1.4 1.4-1.4-1.4 1.4-1.4V8h-2V6h2V4.4L2.7 3l1.4-1.4L5.5 3H7V1zm1 4a2 2 0 100 4 2 2 0 000-4z"/>
+        </svg>
+        <span id="gearCamDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-[#090c14]"></span>
+      </button>
+    </div>
   </header>
 
-  <!-- CENTER STAGE: FULL-WIDTH STRAIGHT RECTANGULAR VIEWPORT -->
+  <!-- CENTER STAGE: FULL-WIDTH STRAIGHT RECTANGULAR VIEWPORT (BRIGHT SUNLIT WAKANDA) -->
   <main class="flex-1 w-full min-h-0 py-1">
     <div class="stage-frame">
       <canvas id="gameCanvas" class="pixelated w-full h-full block"></canvas>
-      <div class="pointer-events-none absolute inset-0 scanlines opacity-40"></div>
-      <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0) 58%, rgba(5, 14, 11, 0.6) 100%);"></div>
+      <div class="pointer-events-none absolute inset-0 scanlines opacity-20"></div>
+      <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0) 68%, rgba(16, 48, 30, 0.22) 100%);"></div>
     </div>
   </main>
 
-  <!-- BOTTOM DOCK: DIALOGUE, QTE #1 & #2, THE SNAP BUTTON & CONTROLS -->
+  <!-- BOTTOM DOCK: DIALOGUE, CONTINUOUS PUSH-FORWARD QTE, REWIND QTE & THE SNAP -->
   <footer class="w-full h-[156px] sm:h-[164px] px-4 pb-3 pt-2 flex items-center justify-center shrink-0 z-20">
     <!-- Idle / Gameplay Controls Hint -->
     <div id="dockIdleHint" class="flex flex-col sm:flex-row items-center justify-center gap-3 text-center">
@@ -98,40 +127,36 @@
         <button id="btnTouchRight" class="w-11 h-11 rounded-lg bg-[#090c14] border border-white/20 font-pixel text-sm text-white active:bg-[#f7d58b]/30">&rarr;</button>
         <button id="btnTouchJump" class="px-3.5 h-11 rounded-lg bg-[#090c14] border border-[#f7d58b]/50 font-pixel text-xs text-[#f7d58b] active:bg-[#f7d58b]/30">JUMP</button>
       </div>
-      <p class="font-pixel text-[10px] sm:text-[11px] text-white/45 tracking-wide">
+      <p class="font-pixel text-[10px] sm:text-[11px] text-white/50 tracking-wide">
         [A / D] or [&larr; / &rarr;] WALK &bull; [W / &uarr; / SPACE] JUMP &bull; ARUCO ID #0 TO MOVE
       </p>
     </div>
 
-    <!-- MULTI-CLICK QTE PANEL (QTE #1 Beam Deflect & QTE #2 Time Stone Rewind) -->
+    <!-- CONTINUOUS PUSH-FORWARD QTE / TIME STONE REWIND QTE PANEL -->
     <div id="qteBanner" class="hidden w-full max-w-2xl">
-      <div class="pixel-box-time rounded-xl px-4 py-3 sm:px-5 sm:py-3.5">
+      <div id="qteCard" class="pixel-box-aether rounded-xl px-4 py-3 sm:px-5 sm:py-3.5">
         <div class="flex items-center justify-between gap-2 mb-2">
-          <span id="qteLabel" class="font-pixel text-[11px] sm:text-xs text-yellow-200 font-bold">
-            QTE: MASH TO OVERPOWER VISION!
+          <span id="qteLabel" class="font-pixel text-[11px] sm:text-xs text-rose-200 font-bold">
+            QTE: PUSH FORWARD THROUGH WANDA'S BEAM!
           </span>
-          <span id="qteCounterText" class="font-pixel text-[11px] text-emerald-300 font-bold">
-            0 / 10
+          <span id="qteCounterText" class="font-pixel text-[11px] text-yellow-200 font-bold">
+            0%
           </span>
         </div>
 
-        <div class="w-full h-3.5 rounded bg-black/70 border border-emerald-400/60 overflow-hidden mb-1.5">
-          <div id="qteProgressBar" class="h-full bg-gradient-to-r from-purple-600 via-fuchsia-400 to-yellow-300 transition-all duration-75" style="width: 0%;"></div>
-        </div>
-
-        <div class="w-full h-2 rounded bg-black/70 border border-rose-500/50 overflow-hidden mb-2.5">
-          <div id="qteTimerBar" class="h-full bg-gradient-to-r from-rose-600 to-amber-400" style="width: 100%;"></div>
+        <div class="w-full h-4 rounded bg-black/75 border border-rose-400/70 overflow-hidden mb-2.5">
+          <div id="qteProgressBar" class="h-full bg-gradient-to-r from-rose-600 via-purple-500 to-sky-400 transition-all duration-75" style="width: 0%;"></div>
         </div>
 
         <div class="flex items-center justify-between gap-3">
-          <span class="font-pixel text-[9px] text-white/60">
-            Rapidly CLICK button, MASH [SPACE / E], or hold ArUco #1!
+          <span id="qteHintText" class="font-pixel text-[9px] text-white/70">
+            Don't stop! Rapidly CLICK, mash [SPACE / E], or hold ArUco #1!
           </span>
           <button
             id="btnQteMash"
-            class="px-5 py-2 rounded-lg bg-gradient-to-r from-yellow-400 to-amber-300 text-[#020306] font-pixel text-xs font-bold hover:brightness-115 active:scale-95 transition-transform cursor-pointer shrink-0 shadow-lg"
+            class="px-5 py-2 rounded-lg bg-gradient-to-r from-rose-500 to-purple-500 text-white font-pixel text-xs font-bold hover:brightness-115 active:scale-95 transition-transform cursor-pointer shrink-0 shadow-lg"
           >
-            MASH!
+            PUSH FORWARD!
           </button>
         </div>
       </div>
@@ -153,10 +178,10 @@
       <div id="dialogueCard" class="pixel-box-thanos w-full max-w-3xl rounded-xl px-4 py-3 sm:px-5 sm:py-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5 pb-1.5 border-b border-white/15">
           <span id="dialogueSpeaker" class="px-2.5 py-0.5 rounded border font-pixel text-[10px] sm:text-[11px]">
-            VISION
+            WANDA MAXIMOFF
           </span>
           <span id="dialogueSubtitle" class="font-pixel text-[9px] sm:text-[10px] text-white/60">
-            KEEPER OF THE MIND STONE
+            SCARLET WITCH
           </span>
         </div>
         <p id="dialogueText" class="font-pixel text-[11px] sm:text-xs text-white leading-relaxed mb-2.5"></p>
@@ -164,7 +189,7 @@
           <span class="font-pixel text-[9px] text-white/45">
             Click, press [SPACE / ENTER], or show ArUco #1
           </span>
-          <button id="dialogueContinueBtn" class="px-4 py-1.5 rounded-lg bg-yellow-400 text-[#020306] font-pixel text-[11px] font-bold hover:brightness-110 transition-all cursor-pointer">
+          <button id="dialogueContinueBtn" class="px-4 py-1.5 rounded-lg bg-rose-400 text-[#020306] font-pixel text-[11px] font-bold hover:brightness-110 transition-all cursor-pointer">
             CONTINUE &rarr;
           </button>
         </div>
@@ -215,7 +240,7 @@
         SAVE PNG
       </button>
       <button id="btnSound" class="px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 font-pixel text-[10px] text-[#f7d58b] cursor-pointer">
-        AUDIO: ON
+        SFX: ON
       </button>
       <button id="btnQuickRestart" class="px-2.5 py-1.5 rounded bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 font-pixel text-[10px] text-rose-200 cursor-pointer">
         RESTART
@@ -243,50 +268,95 @@
     </div>
   </div>
 
-  <!-- VISION FINAL QUIZ MODAL -->
-  <div id="quizModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/70 backdrop-blur-[2px]">
-    <div class="pixel-box-strange w-full max-w-xl rounded-xl p-5 sm:p-6 transition-all">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-white/15">
-        <span id="quizSpeakerTag" class="px-2 py-0.5 rounded bg-yellow-500/20 border border-yellow-400/60 font-pixel text-[10px] text-yellow-200">
-          VISION &mdash; FINAL TRIAL
+  <!-- WANDA QUIZ MODAL (Translucent so you can still watch Wanda blasting Vision & Thanos!) -->
+  <div id="quizModal" class="hidden fixed inset-x-0 bottom-4 z-30 flex items-end justify-center px-4 pointer-events-none">
+    <div class="pointer-events-auto pixel-box-aether w-full max-w-2xl rounded-xl p-4 sm:p-5 transition-all shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-white/15">
+        <span id="quizSpeakerTag" class="px-2 py-0.5 rounded bg-rose-500/25 border border-rose-400/70 font-pixel text-[10px] text-rose-200">
+          WANDA MAXIMOFF &mdash; TRIAL 1 OF 3
         </span>
         <div class="flex items-center gap-3 font-pixel text-[10px]">
           <span id="quizProgressTag" class="text-sky-300">QUESTION 1 OF 3</span>
-          <span id="quizRewardTag" class="text-[#f7d58b]">MIND STONE TRIAL</span>
+          <span id="quizRewardTag" class="text-yellow-300">WRONG = STRONG BLAST ON VISION</span>
         </div>
       </div>
 
-      <p id="quizQuestionText" class="font-pixel text-xs sm:text-sm text-white leading-relaxed mb-4"></p>
+      <p id="quizQuestionText" class="font-pixel text-xs sm:text-sm text-white leading-relaxed mb-3.5"></p>
 
-      <div id="quizOptionsContainer" class="grid grid-cols-1 gap-2 mb-4"></div>
+      <div id="quizOptionsContainer" class="grid grid-cols-1 gap-2 mb-3"></div>
 
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
-        <p id="quizFeedbackText" class="font-pixel text-[10px] text-white/70 flex-1"></p>
-        <button id="quizActionBtn" class="hidden px-4 py-2 rounded-lg bg-yellow-400 text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
+        <p id="quizFeedbackText" class="font-pixel text-[10px] text-white/75 flex-1"></p>
+        <button id="quizActionBtn" class="hidden px-4 py-2 rounded-lg bg-rose-400 text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
           CONTINUE &rarr;
         </button>
       </div>
     </div>
   </div>
 
-  <!-- GRAND FINALE OVERLAY (ALL 6 INFINITY STONES CLAIMED!) -->
-  <div id="endOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#020306]/90 backdrop-blur-sm">
-    <div class="pixel-box max-w-lg w-full rounded-xl p-6 sm:p-7 text-center">
-      <div class="inline-block px-2.5 py-1 rounded bg-yellow-500/25 border border-yellow-300/80 font-pixel text-[10px] text-yellow-200 mb-3">
-        INFINITY QUEST COMPLETE &bull; ALL 4 LEVELS CONQUERED
+  <!-- VICTORY SCREEN: "I AM INEVITABLE" (Leads into Post-Credits Iron Man / Doom End Screen) -->
+  <div id="victoryOverlay" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#020306]/92 backdrop-blur-sm">
+    <div class="pixel-box max-w-lg w-full rounded-xl p-6 sm:p-8 text-center">
+      <div class="inline-block px-3 py-1 rounded bg-purple-500/25 border border-purple-300/80 font-pixel text-[10px] text-purple-200 mb-3">
+        VICTORY &bull; ALL SIX INFINITY STONES CLAIMED
       </div>
-      <h2 class="font-retro text-lg sm:text-xl text-[#f7d58b] mb-3 leading-snug">
-        INEVITABLE.
+      <h2 class="font-retro text-xl sm:text-2xl text-[#f7d58b] mb-4 leading-snug tracking-wide">
+        I AM INEVITABLE
       </h2>
-      <p id="endSummaryText" class="text-xs sm:text-sm text-white/85 leading-relaxed mb-5"></p>
+      <p id="victorySummaryText" class="text-xs sm:text-sm text-white/85 leading-relaxed mb-5"></p>
 
-      <div id="endStoneSummary" class="p-3.5 rounded-lg bg-white/[0.04] border border-white/15 mb-6 font-pixel text-[11px] space-y-1.5 text-left"></div>
+      <div id="victoryStoneSummary" class="p-3.5 rounded-lg bg-white/[0.04] border border-white/15 mb-6 font-pixel text-[11px] space-y-1.5 text-left"></div>
 
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <a href="index.html" class="px-5 py-3 rounded-lg bg-purple-400 text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
+      <button
+        id="btnEnterEndScreen"
+        class="w-full px-6 py-3.5 rounded-lg bg-gradient-to-r from-emerald-400 to-[#f7d58b] text-[#020306] font-retro text-xs hover:brightness-115 active:scale-95 transition-all cursor-pointer shadow-xl"
+      >
+        CONTINUE &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- POST-CREDITS END SCREEN: IRON MAN HUD + DOOM TYPEWRITER + AVENGERS DOOMSDAY OST -->
+  <div id="doomEndScreen" class="hidden fixed inset-0 z-50 bg-black flex flex-col items-center justify-center overflow-hidden">
+    <!-- Full-Bleed Iron Man Helmet-HUD Background Image -->
+    <img
+      src="assets/ironman_end.jpg"
+      alt="Iron Man HUD"
+      class="absolute inset-0 w-full h-full object-cover object-center opacity-90 select-none pointer-events-none"
+    />
+    <!-- Subtle cinematic dark vignette & bottom gradient scrim so typed text pops cleanly -->
+    <div
+      class="absolute inset-0 pointer-events-none"
+      style="background: radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0.08) 28%, rgba(0,0,0,0.88) 92%), linear-gradient(to top, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.58) 32%, rgba(0,0,0,0.0) 62%);"
+    ></div>
+
+    <!-- Top-Right End Screen Music Toggle -->
+    <button
+      id="btnEndScreenAudio"
+      class="absolute top-4 right-4 z-20 px-3 py-1.5 rounded-lg bg-black/70 hover:bg-black/90 border border-emerald-400/50 font-pixel text-[10px] text-emerald-300 cursor-pointer transition-all"
+    >
+      &#9834; OST: PLAYING
+    </button>
+
+    <!-- Typed-Out Dramatic Post-Credits Text -->
+    <div class="relative z-10 mt-auto mb-14 sm:mb-16 px-6 text-center max-w-3xl w-full">
+      <p
+        id="doomLine1"
+        class="font-retro text-base sm:text-2xl md:text-3xl text-emerald-300 tracking-widest leading-relaxed mb-4"
+        style="text-shadow: 0 0 22px rgba(74, 222, 128, 0.7), 0 2px 10px rgba(0, 0, 0, 0.95);"
+      ></p>
+      <p
+        id="doomLine2"
+        class="font-pixel text-sm sm:text-xl md:text-2xl text-rose-400 tracking-[0.22em] min-h-[2rem]"
+        style="text-shadow: 0 0 18px rgba(244, 63, 94, 0.75), 0 2px 10px rgba(0, 0, 0, 0.95);"
+      ></p>
+
+      <!-- Subtle Replay Actions (fade in after typing finishes) -->
+      <div id="doomReplayBar" class="opacity-0 pointer-events-none transition-opacity duration-1000 mt-8 flex flex-wrap items-center justify-center gap-3">
+        <a href="index.html" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/25 font-pixel text-[10px] text-white/90 transition-all">
           PLAY FULL SAGA AGAIN
         </a>
-        <button id="btnRestartLevel4" class="px-5 py-3 rounded-lg bg-[#f7d58b] text-[#020306] font-pixel text-xs font-bold hover:brightness-110 transition-all cursor-pointer">
+        <button id="btnRestartLevel4" class="px-4 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 font-pixel text-[10px] text-emerald-200 cursor-pointer transition-all">
           REPLAY WAKANDA
         </button>
       </div>

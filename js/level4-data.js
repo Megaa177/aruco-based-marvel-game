@@ -1,16 +1,30 @@
 /**
  * ============================================================================
- * LEVEL 4: WAKANDA (FINAL LEVEL) — VISION QTE + QUIZ + THE SNAP DATA
+ * LEVEL 4: WAKANDA (FINAL LEVEL) — WANDA + VISION DUAL-BEAM QTE, QUIZ & DOOM END
  * ============================================================================
  */
 window.LEVEL4_DATA = {
+  // Full Vormir OST ("Even for You") from 0:00 during gameplay
+  GAMEPLAY_OST_ID: 'TXESYfjMGqc',
+  GAMEPLAY_OST_START: 0,
+  // Post-credits End Screen OST ("The End Of The World" — Avengers: Doomsday)
+  END_SCREEN_OST_ID: '_e2zsZGYQ_g',
+
   INTRO_DIALOGUES: [
     {
       speaker: 'VISION',
-      subtitle: 'KEEPER OF THE MIND STONE — WAKANDA FOREST',
-      theme: 'strange',
+      subtitle: 'WAKANDA FOREST CLEARING — MIND STONE EXPOSED',
+      theme: 'vision',
       cameraTarget: 'vision',
-      text: '"Stop right there, Thanos. Even with five Infinity Stones, I will not surrender the Mind Stone while I still stand."',
+      text: '"Wanda... it\'s time. You have to destroy the Stone now. He\'s here."',
+      cta: 'CONTINUE →'
+    },
+    {
+      speaker: 'WANDA MAXIMOFF',
+      subtitle: 'SCARLET WITCH — STANDING BETWEEN THANOS & VISION',
+      theme: 'wanda',
+      cameraTarget: 'wanda',
+      text: '"Stay back, Thanos! I can hold you off AND shatter the Mind Stone at the same time — you won\'t take one more step!"',
       cta: 'CONTINUE →'
     },
     {
@@ -18,86 +32,78 @@ window.LEVEL4_DATA = {
       subtitle: 'THE MAD TITAN — FIVE STONES SEATED',
       theme: 'thanos',
       cameraTarget: 'thanos',
-      text: '"Only one remains, machine. Stand aside — destiny will not be denied."',
-      cta: 'CONTINUE →'
-    },
-    {
-      speaker: 'VISION',
-      subtitle: 'MIND STONE CHARGING',
-      theme: 'strange',
-      cameraTarget: 'vision',
-      text: '"Then face the full power of the Mind Stone!"',
-      cta: 'CONFRONT VISION →'
+      text: '"Step aside, child. Only one Stone remains — and nothing in this universe can stop me from walking through you."',
+      cta: 'ADVANCE ON WANDA →'
     }
   ],
 
-  POST_BEAM_DIALOGUE: {
-    speaker: 'VISION',
-    subtitle: 'BEAM DEFLECTED — MIND STONE TRIAL',
-    theme: 'strange',
-    text: '"You shattered my beam... yet raw power alone cannot command the Mind Stone. Prove you truly understand the mind you seek to take!"',
-    cta: 'BEGIN FINAL QUIZ →'
-  },
-
-  VISION_QUESTIONS: [
+  WANDA_QUESTIONS: [
     {
-      speaker: 'VISION — FINAL TRIAL 1 OF 3',
-      badgeClass: 'bg-yellow-500/20 border-yellow-400/60 text-yellow-200',
+      speaker: 'WANDA MAXIMOFF — TRIAL 1 OF 3',
+      badgeClass: 'bg-rose-500/25 border-rose-400/70 text-rose-200',
       progress: 'QUESTION 1 OF 3',
-      reward: 'MIND STONE TRIAL',
-      prompt: '"Before I was given a Vibranium body in Avengers: Age of Ultron, which AI assistant created by Tony Stark formed the core of my consciousness?"',
+      reward: 'HOLDING BACK THANOS',
+      prompt: '"You know nothing about what we\'ve endured! Before Vision was born in Avengers: Age of Ultron, which AI created by Tony Stark formed the core of his mind?"',
       options: [
         'F.R.I.D.A.Y.',
         'J.A.R.V.I.S.',
         'E.D.I.T.H.'
       ],
       correctIndex: 1,
-      onCorrectFeedback: '"Correct. J.A.R.V.I.S. was my beginning."',
-      onWrongFeedback: '"Incorrect — you do not truly understand my origin. Moving on!"'
+      onCorrectFeedback: '"Aagh—! You pushed through! My blast on Vision barely flickered..."',
+      onWrongFeedback: '"WRONG! Feel that — I\'m pouring everything into shattering Vision\'s Stone!"'
     },
     {
-      speaker: 'VISION — FINAL TRIAL 2 OF 3',
-      badgeClass: 'bg-yellow-500/20 border-yellow-400/60 text-yellow-200',
+      speaker: 'WANDA MAXIMOFF — TRIAL 2 OF 3',
+      badgeClass: 'bg-rose-500/25 border-rose-400/70 text-rose-200',
       progress: 'QUESTION 2 OF 3',
-      reward: 'MIND STONE TRIAL',
-      prompt: '"Which geneticist in Seoul operated the Regeneration Cradle that Ultron forced to weave Vibranium and synthetic tissue into my body?"',
+      reward: 'VISION\'S STONE CRACKING',
+      prompt: '"Which Sokovian twin brother did I lose during the Battle of Sokovia — the reason I will NEVER let you take Vision from me?!"',
       options: [
-        'Dr. Helen Cho',
-        'Dr. Abraham Erskine',
-        'Dr. Erik Selvig'
+        'Pietro Maximoff (Quicksilver)',
+        'Bucky Barnes (Winter Soldier)',
+        'Sam Wilson (Falcon)'
       ],
       correctIndex: 0,
-      onCorrectFeedback: '"Correct. Dr. Helen Cho forged my synthetic form."',
-      onWrongFeedback: '"Wrong — my creation eludes you. One final question remains."'
+      onCorrectFeedback: '"No... don\'t speak his name! My beam is slipping—!"',
+      onWrongFeedback: '"WRONG! You don\'t even know what you destroy — Vision\'s Stone is cracking fast!"'
     },
     {
-      speaker: 'VISION — FINAL TRIAL 3 OF 3',
-      badgeClass: 'bg-yellow-500/20 border-yellow-400/60 text-yellow-200',
+      speaker: 'WANDA MAXIMOFF — FINAL TRIAL 3 OF 3',
+      badgeClass: 'bg-rose-500/25 border-rose-400/70 text-rose-200',
       progress: 'QUESTION 3 OF 3',
-      reward: 'MIND STONE TRIAL',
-      prompt: '"Moments after I was born in Avengers: Age of Ultron, how did I instantly prove to the Avengers that I was worthy of their trust?"',
+      reward: 'MIND STONE CRITICAL',
+      prompt: '"Which geneticist in Seoul built the Regeneration Cradle that wove Vibranium and the Mind Stone into Vision\'s body?"',
       options: [
-        'By shutting down Ultron\'s satellites',
-        'By effortlessly lifting Thor\'s hammer Mjolnir',
-        'By absorbing Iron Man\'s repulsor blast'
+        'Dr. Erik Selvig',
+        'Dr. Helen Cho',
+        'Dr. Arnim Zola'
       ],
       correctIndex: 1,
-      onCorrectFeedback: '"Correct. Yet I will still never let you claim this Stone alive!"',
-      onWrongFeedback: '"Wrong! And either way, I will destroy the Mind Stone before you can take it!"'
+      onCorrectFeedback: '"Enough! Even if you reach me, I won\'t let you have it!"',
+      onWrongFeedback: '"WRONG! That\'s it — I\'m ending the Mind Stone RIGHT NOW!"'
     }
   ],
 
-  SHATTER_DIALOGUE: {
+  WANDA_SHATTER_DIALOGUE: {
+    speaker: 'WANDA MAXIMOFF',
+    subtitle: 'THE MIND STONE IS SHATTERED',
+    theme: 'wanda',
+    text: '"You could never."',
+    cta: 'CONTINUE →'
+  },
+
+  THANOS_TIME_DIALOGUE: {
     speaker: 'THANOS',
-    subtitle: 'VISION SHATTERED THE MIND STONE — TIME STONE READY',
+    subtitle: 'TIME STONE IGNITED — TURNING BACK TIME',
     theme: 'time',
-    text: '"I understand, my child... better than anyone. Today, I don\'t have to lose. Now is no time at all — I HAVE TIME."',
-    cta: 'REWIND TIME [QTE] →'
+    text: '"I understand, my child. Better than anyone. Today, I lost more than you can know. But now is no time to mourn. Now... is no time at all."',
+    cta: 'REVERSE TIME [QTE] →'
   },
 
   MIND_CLAIMED_DIALOGUE: {
     speaker: 'THANOS',
-    subtitle: 'ALL SIX INFINITY STONES ASSEMBLED',
+    subtitle: 'ALL SIX INFINITY STONES SEATED',
     theme: 'thanos',
     text: '"Power. Space. Reality. Soul. Time. Mind. All six are mine... I am inevitable."',
     cta: 'PREPARE THE SNAP →'

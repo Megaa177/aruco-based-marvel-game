@@ -1,12 +1,14 @@
 /**
  * ============================================================================
- * LEVEL 4: WAKANDA FOREST — PAINTERLY FOREST CLEARING, VISION & 6-STONE SNAP
- *   - Misty overcast emerald-teal Wakandan forest with diagonal sunlit shafts,
- *     distant Golden City spires & energy dome rim, towering canopy trees & moss
- *   - High-detail defined Vision (crimson/silver face, golden Mind Stone, teal
- *     Vibranium suit, golden cape, beam/shattered/lifted/drained-grey poses)
- *   - High-detail Thanos with ALL 6 INFINITY STONES + 6-Stone Rainbow Surge
- *   - Mind Stone Beam, Emerald Time Stone Rewind Rings & Pure-White Snap Flash
+ * LEVEL 4: BRIGHT SUNLIT WAKANDA FOREST — WANDA DUAL-BEAM, VISION & 6-STONE SNAP
+ *   - Bright golden-daylight Wakanda forest clearing (sky blue -> sunlit cream,
+ *     glowing sun, bright diagonal sunbeams, vibrant emerald canopy & meadow,
+ *     sunlit Golden City spires & crisp holographic blue energy barrier)
+ *   - High-detail WANDA MAXIMOFF (Scarlet Witch) standing between Thanos & Vision,
+ *     simultaneously blasting Thanos left and Vision right with scarlet chaos magic!
+ *   - High-detail VISION (kneeling/cracking -> shattered golden shards -> rewound
+ *     via emerald Time Stone rings -> drained pale grey-white)
+ *   - High-detail THANOS with all 6 Infinity Stones + Rainbow Surge + White Snap
  * ============================================================================
  */
 window.Level4Renderer = (() => {
@@ -18,25 +20,25 @@ window.Level4Renderer = (() => {
   let canvasRef = null;
   let ctx = null;
 
-  // Drifting Wakandan forest pollen / mist specks
-  const SPORES = Array.from({ length: 85 }, (_, i) => ({
+  // Bright sunlit golden forest pollen motes
+  const POLLEN = Array.from({ length: 90 }, (_, i) => ({
     nx: ((i * 59 + (i % 7) * 13) % 1000) / 1000,
-    y: 25 + ((i * 41) % (VIEW_H - 60)),
+    y: 22 + ((i * 41) % (VIEW_H - 64)),
     speed: 0.14 + (i % 4) * 0.06,
     size: i % 5 === 0 ? 3 : 2,
     phase: i * 0.75
   }));
 
-  // Non-repeating towering Wakandan forest trunks (midground & background)
+  // Towering Wakandan forest trunks (non-repeating spacing)
   const BG_TREES = [
-    { x: 90,   w: 32 }, { x: 245, w: 44 }, { x: 430, w: 28 }, { x: 615, w: 48 },
-    { x: 820,  w: 36 }, { x: 1030, w: 42 }, { x: 1210, w: 30 }, { x: 1440, w: 46 },
-    { x: 1680, w: 38 }, { x: 1840, w: 44 }
+    { x: 95,   w: 30 }, { x: 265, w: 42 }, { x: 455, w: 28 }, { x: 645, w: 46 },
+    { x: 850,  w: 34 }, { x: 1055, w: 40 }, { x: 1245, w: 30 }, { x: 1475, w: 44 },
+    { x: 1705, w: 36 }, { x: 1860, w: 42 }
   ];
 
   const MOSS_ROCKS = [
-    { x: 210, w: 54, h: 18 }, { x: 490, w: 68, h: 22 }, { x: 760, w: 44, h: 15 },
-    { x: 1060, w: 62, h: 20 }, { x: 1320, w: 48, h: 16 }, { x: 1690, w: 72, h: 24 }
+    { x: 190, w: 54, h: 18 }, { x: 470, w: 68, h: 22 }, { x: 750, w: 44, h: 15 },
+    { x: 1030, w: 58, h: 18 }, { x: 1690, w: 72, h: 24 }
   ];
 
   function resize() {
@@ -82,95 +84,118 @@ window.Level4Renderer = (() => {
     }
     if (stroke) {
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = lineWidth;
       ctx.stroke();
     }
   }
 
   /**
    * --------------------------------------------------------------------------
-   * A. PAINTERLY WAKANDA FOREST CLEARING
+   * A. BRIGHT SUNLIT DAYTIME WAKANDA FOREST CLEARING
    * --------------------------------------------------------------------------
    */
-  function drawWakandaWorld(camX, tick) {
-    // 1. Overcast Misty Silver-Teal Wakandan Forest Sky
+  function drawBrightWakandaWorld(camX, tick) {
+    // 1. Bright Daytime Sky (crisp sky blue -> bright turquoise -> warm golden-cream horizon!)
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    sky.addColorStop(0.0, '#101d1b');
-    sky.addColorStop(0.32, '#1f3632');
-    sky.addColorStop(0.68, '#3d5c54');
-    sky.addColorStop(1.0, '#6c8a7e');
+    sky.addColorStop(0.0, '#2563eb');
+    sky.addColorStop(0.28, '#38bdf8');
+    sky.addColorStop(0.65, '#a7f3d0');
+    sky.addColorStop(1.0, '#fef9c3');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, viewW, GROUND_Y);
 
-    // Distant Wakandan Golden City Spires & Faint Blue Energy Dome Rim (0.14x parallax)
-    const cityX = 460 - camX * 0.14;
-    if (cityX > -240 && cityX < viewW + 240) {
-      // Faint holographic blue shield dome arc over distant Wakanda
-      ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.lineWidth = 2;
+    // Warm Glowing African Sun peering through the canopy
+    const sunX = viewW * 0.62 - camX * 0.06;
+    const sunY = 64;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 170);
+    sunGlow.addColorStop(0, 'rgba(255, 254, 240, 0.95)');
+    sunGlow.addColorStop(0.22, 'rgba(254, 240, 138, 0.65)');
+    sunGlow.addColorStop(0.55, 'rgba(253, 224, 71, 0.22)');
+    sunGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(sunX - 180, sunY - 180, 360, 360);
+
+    // Soft bright white daytime clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    for (let c = 0; c < 4; c++) {
+      const cx = ((c * 310 + 120 - camX * 0.08) % (viewW + 240) + (viewW + 240)) % (viewW + 240) - 120;
       ctx.beginPath();
-      ctx.arc(cityX, GROUND_Y, 195, Math.PI, Math.PI * 2);
+      ctx.ellipse(cx, 54 + (c % 2) * 24, 85, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 42, 48 + (c % 2) * 24, 58, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Distant Sunlit Wakandan Golden City Spires & Gleaming Energy Dome (0.14x parallax)
+    const cityX = 480 - camX * 0.14;
+    if (cityX > -260 && cityX < viewW + 260) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cityX, GROUND_Y, 200, Math.PI, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
-      // Sleek curved Wakandan skyscraper silhouettes
-      poly([[cityX - 65, GROUND_Y], [cityX - 55, 165], [cityX - 38, 145], [cityX - 24, GROUND_Y]], 'rgba(22, 42, 40, 0.55)');
-      poly([[cityX - 22, GROUND_Y], [cityX - 10, 118], [cityX + 12, 132], [cityX + 24, GROUND_Y]], 'rgba(18, 36, 35, 0.62)');
-      poly([[cityX + 26, GROUND_Y], [cityX + 38, 175], [cityX + 58, 162], [cityX + 70, GROUND_Y]], 'rgba(22, 42, 40, 0.52)');
+      poly([[cityX - 68, GROUND_Y], [cityX - 56, 162], [cityX - 38, 142], [cityX - 24, GROUND_Y]], 'rgba(71, 130, 124, 0.58)');
+      poly([[cityX - 22, GROUND_Y], [cityX - 10, 114], [cityX + 12, 128], [cityX + 24, GROUND_Y]], 'rgba(56, 112, 112, 0.65)');
+      poly([[cityX + 26, GROUND_Y], [cityX + 38, 170], [cityX + 58, 158], [cityX + 70, GROUND_Y]], 'rgba(71, 130, 124, 0.55)');
     }
 
-    // 2. Diagonal Soft Sunbeams Filtering Through Forest Canopy
-    ctx.save();
-    for (let r = 0; r < 5; r++) {
-      const rx = 140 + r * 230 - (camX * 0.22) % 230;
-      poly([
-        [rx, 0], [rx + 56, 0],
-        [rx - 80, GROUND_Y], [rx - 150, GROUND_Y]
-      ], 'rgba(218, 245, 232, 0.06)');
-    }
-    ctx.restore();
-
-    // 3. Far Forest Silhouette Ridge (0.28x parallax)
+    // 3. Far Sunlit Emerald-Teal Mountain Forest Ridge (0.28x parallax)
     const fShift = camX * 0.28;
     poly([
-      [-40, GROUND_Y], [-40, 210], [110 - fShift, 175], [270 - fShift, 205],
-      [440 - fShift, 162], [620 - fShift, 198], [820 - fShift, 170],
-      [1040 - fShift, 204], [1260 - fShift, 168], [1500 - fShift, 196],
+      [-40, GROUND_Y], [-40, 212], [110 - fShift, 175], [270 - fShift, 202],
+      [440 - fShift, 164], [620 - fShift, 198], [820 - fShift, 168],
+      [1040 - fShift, 200], [1260 - fShift, 166], [1500 - fShift, 194],
       [viewW + 80, 180], [viewW + 80, GROUND_Y]
-    ], '#1c332d');
+    ], '#2d8a68');
 
-    // 4. Midground Towering Wakandan Trees & Lush Canopy Arches (0.58x parallax)
+    // Warm sunlit golden mist band above the valley
+    const valleyMist = ctx.createLinearGradient(0, 175, 0, GROUND_Y);
+    valleyMist.addColorStop(0, 'rgba(254, 249, 195, 0)');
+    valleyMist.addColorStop(0.65, 'rgba(254, 249, 195, 0.24)');
+    valleyMist.addColorStop(1, 'rgba(167, 243, 208, 0.35)');
+    ctx.fillStyle = valleyMist;
+    ctx.fillRect(0, 175, viewW, GROUND_Y - 175);
+
+    // 4. Midground Lush Wakandan Forest Trunks & Bright Green Sunlit Canopy (0.58x parallax)
     const tShift = camX * 0.58;
     BG_TREES.forEach((tr, idx) => {
       const tx = tr.x - tShift;
       if (tx + tr.w < -120 || tx > viewW + 120) return;
-      // Tapered organic tree trunk
+      // Warm sunlit wood-brown tree trunk
       poly([
-        [tx - 6, GROUND_Y], [tx, 35],
-        [tx + tr.w, 35], [tx + tr.w + 8, GROUND_Y]
-      ], '#16241f');
-      // Sunlit moss edge on right of trunk
+        [tx - 5, GROUND_Y], [tx, 34],
+        [tx + tr.w, 34], [tx + tr.w + 7, GROUND_Y]
+      ], '#4a3f32');
+      // Bright golden sunlight rim on right side of trunk
       poly([
-        [tx + tr.w - 6, 35], [tx + tr.w, 35],
-        [tx + tr.w + 8, GROUND_Y], [tx + tr.w, GROUND_Y]
-      ], 'rgba(94, 148, 122, 0.25)');
-      // Overlapping leafy canopy clusters overhead
-      ctx.fillStyle = idx % 2 === 0 ? '#11221d' : '#172e27';
+        [tx + tr.w - 7, 34], [tx + tr.w, 34],
+        [tx + tr.w + 7, GROUND_Y], [tx + tr.w - 1, GROUND_Y]
+      ], '#8a7a5c');
+      // Vibrant sunlit green canopy overhead
+      ctx.fillStyle = idx % 2 === 0 ? '#15803d' : '#16a34a';
       ctx.beginPath();
-      ctx.ellipse(tx + tr.w * 0.5, 28, 95, 42, 0, 0, Math.PI * 2);
+      ctx.ellipse(tx + tr.w * 0.5, 24, 96, 40, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Sun-kissed lime leaf highlights
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(tx + tr.w * 0.5 + 16, 16, 52, 18, 0, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Soft Misty Forest Fog near the clearing floor
-    const mist = ctx.createLinearGradient(0, 210, 0, GROUND_Y);
-    mist.addColorStop(0, 'rgba(148, 196, 178, 0)');
-    mist.addColorStop(0.6, 'rgba(148, 196, 178, 0.16)');
-    mist.addColorStop(1, 'rgba(20, 42, 34, 0.42)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(0, 210, viewW, GROUND_Y - 210);
+    // 5. Bright Diagonal Golden Sunbeams Pouring Through the Forest!
+    ctx.save();
+    for (let r = 0; r < 6; r++) {
+      const rx = 110 + r * 210 - (camX * 0.22) % 210;
+      poly([
+        [rx, 0], [rx + 66, 0],
+        [rx - 86, GROUND_Y], [rx - 166, GROUND_Y]
+      ], 'rgba(255, 252, 214, 0.16)');
+    }
+    ctx.restore();
 
-    // 5. Mossy Boulders & Ferns along the Clearing (1.0x world scroll)
+    // 6. Sunlit Mossy Boulders & Lush Ferns (1.0x world scroll)
     MOSS_ROCKS.forEach((b) => {
       const bx = b.x - camX;
       if (bx + b.w < -20 || bx > viewW + 20) return;
@@ -178,194 +203,395 @@ window.Level4Renderer = (() => {
         [bx, GROUND_Y + 2], [bx + b.w * 0.2, GROUND_Y - b.h * 0.75],
         [bx + b.w * 0.55, GROUND_Y - b.h], [bx + b.w * 0.85, GROUND_Y - b.h * 0.6],
         [bx + b.w, GROUND_Y + 2]
-      ], '#222d29');
-      // Lush moss cap
+      ], '#57645e');
       poly([
         [bx + b.w * 0.2, GROUND_Y - b.h * 0.75],
         [bx + b.w * 0.55, GROUND_Y - b.h],
         [bx + b.w * 0.85, GROUND_Y - b.h * 0.6],
-        [bx + b.w * 0.52, GROUND_Y - b.h * 0.58]
-      ], '#2d6a4f');
+        [bx + b.w * 0.52, GROUND_Y - b.h * 0.55]
+      ], '#4ade80');
     });
 
-    // 6. Rich Mossy Forest Floor
+    // 7. Bright Sunlit Emerald Forest Meadow Floor
     const floor = ctx.createLinearGradient(0, GROUND_Y, 0, VIEW_H);
-    floor.addColorStop(0.0, '#2d5a42');
-    floor.addColorStop(0.14, '#1e3c2d');
-    floor.addColorStop(0.5, '#13241c');
-    floor.addColorStop(1.0, '#09120e');
+    floor.addColorStop(0.0, '#4ade80');
+    floor.addColorStop(0.14, '#22c55e');
+    floor.addColorStop(0.45, '#15803d');
+    floor.addColorStop(1.0, '#14532d');
     ctx.fillStyle = floor;
     ctx.fillRect(0, GROUND_Y, viewW, VIEW_H - GROUND_Y);
 
-    ctx.fillStyle = 'rgba(134, 210, 168, 0.35)';
-    ctx.fillRect(0, GROUND_Y, viewW, 2);
+    // Bright golden-lime sunlit grass top highlight
+    ctx.fillStyle = '#bbf7d0';
+    ctx.fillRect(0, GROUND_Y, viewW, 3);
 
-    // Drifting forest spores
-    SPORES.forEach((s) => {
+    // Dappled golden sunlight patches on the meadow floor
+    for (let g = 0; g < 10; g++) {
+      const gx = ((g * 215 + 60 - camX) % (viewW + 180) + (viewW + 180)) % (viewW + 180) - 90;
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.26)';
+      ctx.fillRect(gx, GROUND_Y + 4, 72, 6);
+    }
+
+    // Floating sunlit golden pollen motes
+    POLLEN.forEach((s) => {
       const sx = ((s.nx * viewW - tick * s.speed - camX * 0.25) % viewW + viewW) % viewW;
       const sy = s.y + Math.sin(tick * 0.03 + s.phase) * 5;
-      ctx.globalAlpha = 0.22 + 0.38 * Math.abs(Math.sin(tick * 0.04 + s.phase));
-      px(sx, sy, s.size, s.size, '#d1fae5');
+      ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(tick * 0.04 + s.phase));
+      px(sx, sy, s.size, s.size, '#fef9c3');
     });
     ctx.globalAlpha = 1;
   }
 
   /**
    * --------------------------------------------------------------------------
-   * B. HIGH-DETAIL DEFINED VISION (Floating, Beam, Shattered, Lifted, Drained)
+   * B. HIGH-DETAIL WANDA MAXIMOFF (SCARLET WITCH — DUAL-BEAM POSE!)
    * --------------------------------------------------------------------------
    */
-  function drawDetailedVision(vision, camX, tick, rewindProgress = 0) {
-    const sx = Math.round(vision.x - camX);
+  function drawDetailedWanda(wanda, camX, tick) {
+    const sx = Math.round(wanda.x - camX);
     if (sx < -140 || sx > viewW + 140) return;
 
-    // Drained pale lifeless grey-white Vision lying on the forest floor after Mind Stone extraction!
-    if (vision.pose === 'drained') {
+    const sy = GROUND_Y;
+    const isChanneling = wanda.pose === 'dualBeam' || wanda.pose === 'overload';
+    const isKneeling = wanda.pose === 'kneeling';
+    const isPushed = wanda.pose === 'pushed';
+
+    // Ground shadow
+    px(sx - 20, GROUND_Y - 3, 40, 5, 'rgba(20, 60, 35, 0.38)');
+
+    // Intense scarlet aura when channeling dual chaos magic
+    if (isChanneling) {
       ctx.save();
-      ctx.translate(sx, GROUND_Y);
-      px(-30, -3, 62, 5, 'rgba(6, 12, 10, 0.72)');
-      // Pale faded grey-white cape & lifeless Vibranium body
-      px(-28, -9, 54, 7, '#64748b');
-      px(-24, -12, 34, 10, '#94a3b8');
-      px(-16, -11, 22, 8, '#cbd5e1');
-      // Pale white-grey head with empty forehead socket!
-      px(10, -13, 13, 10, '#cbd5e1');
-      px(15, -12, 3, 3, '#1e293b'); // Empty forehead indent
+      ctx.globalCompositeOperation = 'lighter';
+      const r = wanda.pose === 'overload' ? 92 : 66;
+      const g = ctx.createRadialGradient(sx, sy - 44, 4, sx, sy - 44, r);
+      g.addColorStop(0, 'rgba(255, 45, 85, 0.65)');
+      g.addColorStop(0.5, 'rgba(225, 29, 72, 0.25)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(sx - r, sy - 44 - r, r * 2, r * 2);
+      ctx.restore();
+    }
+
+    ctx.save();
+    if (isPushed) {
+      ctx.translate(sx - 22, sy);
+      // Knocked aside on the bright meadow grass
+      px(-22, -10, 44, 9, '#9f1239');
+      px(-16, -14, 24, 10, '#be123c');
+      px(8, -16, 12, 11, '#fde68a');
+      px(6, -18, 15, 5, '#9a3412');
       ctx.restore();
       return;
     }
 
-    // Shattered Vision collapsed in golden shards (while Thanos spins Time Stone rings backward!)
+    ctx.translate(sx, isKneeling ? sy + 16 : sy);
+
+    // Flowing Crimson Scarlet Witch Long Coat tails
+    const coatSway = Math.round(Math.sin(tick * 0.14) * 3);
+    px(-16 - coatSway, -48, 32 + coatSway * 2, 42, '#881337');
+    px(-13, -46, 26, 38, '#be123c');
+
+    // Dark Trousers & Boots
+    if (!isKneeling) {
+      px(-9, -22, 7, 22, '#1e1b2e');
+      px(2, -22, 7, 22, '#1e1b2e');
+      px(-10, -7, 8, 7, '#0f172a');
+      px(2, -7, 8, 7, '#0f172a');
+    } else {
+      px(-11, -22, 22, 8, '#1e1b2e');
+    }
+
+    // Crimson Corset & Jacket Torso
+    px(-10, -50, 20, 28, '#9f1239');
+    px(-7, -48, 14, 22, '#e11d48');
+    px(-5, -46, 10, 14, '#4c0519'); // Dark corset lacing center
+
+    // Arms: ICONIC DUAL-BEAM STANCE! Left hand blasting Thanos, Right hand blasting Vision!
+    if (isChanneling) {
+      // Left arm extended far LEFT toward Thanos
+      px(-29, -46, 19, 6, '#9f1239');
+      px(-33, -47, 7, 8, '#fde68a');
+      // Glowing scarlet orb in left hand
+      const lp = Math.round(Math.sin(tick * 0.35) * 2);
+      px(-38 - lp, -51 - lp, 12 + lp * 2, 12 + lp * 2, '#ff2d55');
+      px(-35, -48, 6, 6, '#ffe4e6');
+
+      // Right arm extended far RIGHT toward Vision!
+      px(10, -46, 19, 6, '#9f1239');
+      px(26, -47, 7, 8, '#fde68a');
+      // Glowing scarlet orb in right hand
+      px(27 - lp, -51 - lp, 12 + lp * 2, 12 + lp * 2, '#ff2d55');
+      px(30, -48, 6, 6, '#ffe4e6');
+    } else {
+      px(-16, -46, 6, 20, '#9f1239');
+      px(-16, -28, 5, 5, '#fde68a');
+      px(10, -46, 6, 20, '#9f1239');
+      px(11, -28, 5, 5, '#fde68a');
+    }
+
+    // Flowing Auburn/Red-Brown Hair & Face
+    px(-11, -69, 22, 24, '#9a3412'); // Back hair volume
+    px(-9, -68, 18, 18, '#c2410c');
+    px(-7, -65, 14, 15, '#fde68a'); // Face
+    px(-9, -68, 18, 5, '#9a3412');  // Crown bangs
+    // Glowing Scarlet Eyes when channeling!
+    const eyeCol = isChanneling ? '#ff2d55' : '#1e293b';
+    px(-5, -59, 3, 2, eyeCol);
+    px(2, -59, 3, 2, eyeCol);
+    if (isChanneling) {
+      px(-4, -59, 1, 1, '#ffffff');
+      px(3, -59, 1, 1, '#ffffff');
+    }
+
+    ctx.restore();
+
+    // Floating Nameplate
+    ctx.fillStyle = '#881337';
+    ctx.font = 'bold 10px Silkscreen, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('WANDA', sx, (isKneeling ? sy - 58 : sy - 76));
+    ctx.textAlign = 'left';
+  }
+
+  /**
+   * --------------------------------------------------------------------------
+   * C. HIGH-DETAIL VISION (Kneeling/Cracking, Shattered, Rewinding, Drained)
+   * --------------------------------------------------------------------------
+   */
+  function drawDetailedVision(vision, camX, tick, rewindProgress = 0, crackLevel = 0) {
+    const sx = Math.round(vision.x - camX);
+    if (sx < -140 || sx > viewW + 140) return;
+
+    // Drained pale lifeless grey-white Vision after Mind Stone extraction
+    if (vision.pose === 'drained') {
+      ctx.save();
+      ctx.translate(sx, GROUND_Y);
+      px(-30, -3, 62, 5, 'rgba(15, 45, 25, 0.45)');
+      px(-28, -9, 54, 7, '#64748b');
+      px(-24, -12, 34, 10, '#94a3b8');
+      px(-16, -11, 22, 8, '#cbd5e1');
+      px(10, -13, 13, 10, '#cbd5e1');
+      px(15, -12, 3, 3, '#1e293b');
+      ctx.restore();
+      return;
+    }
+
+    // Shattered Vision in floating golden Mind Stone shards (rewinding via Time Stone!)
     if (vision.pose === 'shattered') {
       const sy = GROUND_Y - 12;
-      // Spinning emerald Time Stone rewind rings!
       if (rewindProgress > 0) {
         ctx.save();
-        ctx.translate(sx, sy - 24);
-        ctx.rotate(-tick * 0.09); // Spinning BACKWARD in time!
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 3;
+        ctx.translate(sx, sy - 26);
+        ctx.rotate(-tick * 0.095); // Backward Time Stone mandala!
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.arc(0, 0, 48 - rewindProgress * 10, 0, Math.PI * 2);
+        ctx.arc(0, 0, 50 - rewindProgress * 10, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.strokeStyle = '#a7f3d0';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(-26, -26, 52, 52);
+        ctx.strokeStyle = '#6ee7b7';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-27, -27, 54, 54);
         ctx.restore();
       }
 
-      // Golden Mind Stone shards converging back inward as rewindProgress -> 1!
-      const spread = (1 - rewindProgress) * 58;
-      for (let i = 0; i < 12; i++) {
-        const ang = (i * Math.PI * 2) / 12 + tick * 0.04;
+      const spread = (1 - rewindProgress) * 62;
+      for (let i = 0; i < 14; i++) {
+        const ang = (i * Math.PI * 2) / 14 + tick * 0.045;
         const pxPos = sx + Math.cos(ang) * (10 + spread);
         const pyPos = sy - 34 + Math.sin(ang) * (10 + spread * 0.7);
         px(pxPos - 3, pyPos - 3, 6, 6, i % 2 === 0 ? '#facc15' : '#fef08a');
       }
 
-      // Faint reassembling Vision silhouette rising as rewindProgress increases
-      ctx.save();
-      ctx.globalAlpha = 0.25 + rewindProgress * 0.75;
-      ctx.translate(sx, GROUND_Y - Math.round(rewindProgress * 18));
-      px(-12, -52, 24, 48, '#0f766e');
-      px(-8, -70, 16, 17, '#be123c');
-      px(-2, -68, 4, 4, '#facc15');
-      ctx.restore();
+      if (rewindProgress > 0.05) {
+        ctx.save();
+        ctx.globalAlpha = 0.25 + rewindProgress * 0.75;
+        ctx.translate(sx, GROUND_Y - Math.round(rewindProgress * 14));
+        px(-12, -52, 24, 48, '#0f766e');
+        px(-8, -70, 16, 17, '#be123c');
+        px(-2, -68, 4, 4, '#facc15');
+        ctx.restore();
+      }
       return;
     }
 
-    // Floating / Beam / Lifted Vision
-    const hover = vision.pose === 'lifted' ? 0 : Math.round(Math.sin(tick * 0.065) * 5);
-    const sy = (vision.pose === 'lifted' ? GROUND_Y - 30 : GROUND_Y - 20) + hover;
+    // Kneeling / Injured Vision receiving Wanda's scarlet beam into the Mind Stone!
+    const tremor = crackLevel > 0 ? Math.round(Math.sin(tick * 0.65) * (1 + crackLevel * 2.5)) : 0;
+    const sy = GROUND_Y - 4;
+    px(sx - 22, GROUND_Y - 3, 44, 5, 'rgba(15, 48, 28, 0.42)');
 
-    if (vision.pose !== 'lifted') {
-      px(sx - 20, GROUND_Y - 4, 40, 5, 'rgba(6, 14, 10, 0.55)');
-    }
-
-    // Golden Mind Stone aura around Vision's forehead
+    // Golden Mind Stone + Scarlet Crack Halo around forehead!
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(sx - 2, sy - 66, 2, sx - 2, sy - 66, 58);
-    g.addColorStop(0, 'rgba(250, 204, 21, 0.55)');
-    g.addColorStop(0.5, 'rgba(234, 179, 8, 0.18)');
+    const g = ctx.createRadialGradient(sx - 2, sy - 58, 2, sx - 2, sy - 58, 42 + crackLevel * 24);
+    g.addColorStop(0, crackLevel > 0.5 ? 'rgba(255, 65, 95, 0.7)' : 'rgba(250, 204, 21, 0.65)');
+    g.addColorStop(0.5, 'rgba(250, 204, 21, 0.25)');
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = g;
-    ctx.fillRect(sx - 60, sy - 124, 116, 116);
+    ctx.fillRect(sx - 70, sy - 125, 140, 140);
     ctx.restore();
 
     ctx.save();
-    ctx.translate(sx, sy);
+    ctx.translate(sx + tremor, sy);
 
-    // Flowing Golden-Yellow Synthezoid Cape billowing right
-    const capeWave = Math.round(Math.sin(tick * 0.09) * 4);
-    px(4, -56, 22 + capeWave, 54, '#ca8a04');
-    px(8, -54, 14 + capeWave, 48, '#facc15');
-    px(6, -56, 18 + capeWave, 4, '#fef08a');
+    // Golden Synthezoid Cape draped right
+    const capeWave = Math.round(Math.sin(tick * 0.08) * 3);
+    px(5, -48, 22 + capeWave, 46, '#ca8a04');
+    px(9, -46, 14 + capeWave, 40, '#facc15');
 
-    // Boots & Armored Teal Vibranium Legs
-    px(-10, -22, 8, 22, '#115e59');
-    px(2, -22, 8, 22, '#115e59');
-    px(-11, -7, 9, 7, '#ca8a04');
-    px(2, -7, 9, 7, '#ca8a04');
+    // Kneeling Teal Vibranium Legs & Gold Boots
+    px(-11, -16, 10, 16, '#115e59');
+    px(1, -12, 12, 12, '#115e59');
+    px(-12, -5, 11, 5, '#ca8a04');
 
-    // Teal & Gold Vibranium Armored Torso
-    px(-14, -54, 28, 34, '#0f766e');
-    px(-10, -52, 20, 28, '#134e4a');
-    px(-14, -54, 28, 6, '#ca8a04'); // Golden collar & shoulder yoke
-    px(-4, -48, 8, 18, '#9f1239');  // Crimson chest diamond accent
-    px(-14, -30, 28, 5, '#eab308'); // Gold waist trim
+    // Teal & Gold Torso
+    px(-13, -46, 26, 32, '#0f766e');
+    px(-9, -44, 18, 26, '#134e4a');
+    px(-13, -46, 26, 5, '#ca8a04');
+    px(-4, -40, 8, 16, '#9f1239');
+    px(-13, -24, 26, 4, '#eab308');
 
-    // Arms
-    px(-19, -51, 6, 22, '#0f766e');
-    px(-19, -31, 6, 6, '#be123c');
-    px(13, -51, 6, 22, '#0f766e');
-    px(13, -31, 6, 6, '#be123c');
+    // Arms clutching forward
+    px(-18, -42, 6, 18, '#0f766e');
+    px(12, -42, 6, 18, '#0f766e');
 
-    // Sculpted Crimson Face with Silver Cheek/Jaw Plating!
-    px(-8, -72, 16, 18, '#be123c');
-    px(-9, -64, 4, 9, '#94a3b8');  // Left silver cheek armor
-    px(5, -64, 4, 9, '#94a3b8');   // Right silver cheek armor
-    px(-6, -57, 12, 3, '#cbd5e1'); // Silver chin guard
-    // Glowing bright cyan-white synthetic eyes
-    px(-5, -64, 3, 2, '#e0f2fe');
-    px(2, -64, 3, 2, '#e0f2fe');
-    // BLAZING GOLDEN MIND STONE ON FOREHEAD!
-    const mp = Math.round(Math.sin(tick * 0.2) * 1.5);
-    px(-3 - mp, -70 - mp, 6 + mp * 2, 5 + mp * 2, '#facc15');
-    px(-2, -69, 4, 3, '#fef9c3');
+    // Crimson Face with Silver Cheek Plating
+    px(-8, -64, 16, 18, '#be123c');
+    px(-9, -56, 4, 9, '#94a3b8');
+    px(5, -56, 4, 9, '#94a3b8');
+    px(-6, -49, 12, 3, '#cbd5e1');
+    px(-5, -56, 3, 2, '#e0f2fe');
+    px(2, -56, 3, 2, '#e0f2fe');
+
+    // BLAZING MIND STONE ON FOREHEAD (with visible scarlet fracture sparks!)
+    const mp = Math.round(Math.sin(tick * 0.25) * 1.5);
+    px(-3 - mp, -62 - mp, 6 + mp * 2, 5 + mp * 2, '#facc15');
+    px(-2, -61, 4, 3, '#fef9c3');
+    if (crackLevel > 0.15) {
+      ctx.strokeStyle = '#ff2d55';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-2, -60);
+      ctx.lineTo(-9 - crackLevel * 8, -66);
+      ctx.moveTo(2, -60);
+      ctx.lineTo(10 + crackLevel * 8, -64);
+      if (crackLevel > 0.5) {
+        ctx.moveTo(0, -61);
+        ctx.lineTo(0, -72 - crackLevel * 6);
+      }
+      ctx.stroke();
+    }
 
     ctx.restore();
 
-    if (vision.pose !== 'lifted') {
-      ctx.fillStyle = '#fde047';
-      ctx.font = 'bold 10px Silkscreen, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('VISION', sx, sy - 86);
-      ctx.fillStyle = '#fef08a';
-      ctx.fillText('MIND STONE', sx, sy - 98 + Math.round(Math.sin(tick * 0.14) * 2));
-      ctx.textAlign = 'left';
-    }
+    // Vision Nameplate + Live Mind Stone Stability Bar above Vision!
+    ctx.fillStyle = '#713f12';
+    ctx.font = 'bold 10px Silkscreen, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('VISION', sx, sy - 86);
+
+    const barW = 68;
+    const integrity = Math.max(0, 1 - crackLevel);
+    px(sx - barW / 2, sy - 80, barW, 7, 'rgba(15, 23, 42, 0.78)');
+    px(sx - barW / 2 + 1, sy - 79, Math.round((barW - 2) * integrity), 5, integrity > 0.45 ? '#facc15' : '#ff2d55');
+    ctx.textAlign = 'left';
   }
 
   /**
    * --------------------------------------------------------------------------
-   * C. HIGH-DETAIL THANOS WITH ALL 6 INFINITY STONES + RAINBOW COSMIC SURGE
+   * D. WANDA'S SIMULTANEOUS DUAL SCARLET CHAOS BEAMS!
+   *    Left beam -> pushing Thanos back!
+   *    Right beam -> blasting Vision's Mind Stone (light or strong intensity!)
+   * --------------------------------------------------------------------------
+   */
+  function drawWandaDualBeams(wandaX, thanosX, visionX, camX, tick, thanosBeamOn, visionBlastStrength) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // 1. LEFT SCARLET BEAM: Wanda's left hand blasting THANOS back!
+    if (thanosBeamOn) {
+      const fromX = wandaX - 32 - camX;
+      const fromY = GROUND_Y - 46;
+      const toX = thanosX + 26 - camX;
+      const toY = GROUND_Y - 62;
+
+      ctx.strokeStyle = 'rgba(225, 29, 72, 0.85)';
+      ctx.lineWidth = 14 + Math.sin(tick * 0.55) * 3;
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.quadraticCurveTo((fromX + toX) * 0.5, fromY - 12 + Math.sin(tick * 0.4) * 8, toX, toY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fda4af';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.quadraticCurveTo((fromX + toX) * 0.5, fromY - 12 + Math.sin(tick * 0.4) * 8, toX, toY);
+      ctx.stroke();
+
+      // Scarlet pushback impact flare against Thanos's raised gauntlet!
+      ctx.strokeStyle = '#ff2d55';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(toX, toY, 22 + Math.sin(tick * 0.45) * 4, -Math.PI * 0.45, Math.PI * 0.45);
+      ctx.stroke();
+    }
+
+    // 2. RIGHT SCARLET BEAM: Wanda's right hand steadily/heavily blasting VISION'S MIND STONE!
+    // visionBlastStrength: 0 = off, 0.45 = steady trickle, 0.8 = light blast, 1.6 = STRONG blast!
+    if (visionBlastStrength > 0.05) {
+      const fromX = wandaX + 30 - camX;
+      const fromY = GROUND_Y - 46;
+      const toX = visionX - 4 - camX;
+      const toY = GROUND_Y - 64;
+
+      const outerW = Math.round(10 * visionBlastStrength + Math.sin(tick * 0.6) * 3);
+      ctx.strokeStyle = visionBlastStrength > 1.1 ? 'rgba(255, 20, 65, 0.95)' : 'rgba(225, 29, 72, 0.82)';
+      ctx.lineWidth = Math.max(5, outerW);
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+
+      ctx.strokeStyle = visionBlastStrength > 1.1 ? '#ffffff' : '#fecdd3';
+      ctx.lineWidth = Math.max(2, Math.round(outerW * 0.38));
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+
+      // Crackling chaos impact burst on Vision's Mind Stone forehead!
+      const flareR = Math.round(14 * visionBlastStrength + Math.sin(tick * 0.5) * 4);
+      const fg = ctx.createRadialGradient(toX, toY, 2, toX, toY, flareR);
+      fg.addColorStop(0, 'rgba(255, 255, 240, 0.95)');
+      fg.addColorStop(0.5, 'rgba(255, 45, 85, 0.75)');
+      fg.addColorStop(1, 'rgba(255, 45, 85, 0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(toX - flareR, toY - flareR, flareR * 2, flareR * 2);
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * --------------------------------------------------------------------------
+   * E. HIGH-DETAIL THANOS WITH ALL 6 INFINITY STONES + RAINBOW SURGE
    * --------------------------------------------------------------------------
    */
   function drawDetailedThanos(thanos, stones, camX, tick, pose = 'idle', alpha = 1) {
     const sx = Math.round(thanos.x - camX);
     const sy = Math.round(thanos.y);
-    const isMoving = Math.abs(thanos.vx) > 0.25 && pose === 'idle';
-    const stride = isMoving ? Math.round(Math.sin(tick * 0.25) * 5) : 0;
+    const isMoving = (Math.abs(thanos.vx) > 0.25 && pose === 'idle') || pose === 'pushForward';
+    const stride = isMoving ? Math.round(Math.sin(tick * 0.28) * 5) : 0;
 
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(sx, sy);
     ctx.scale(thanos.facing, 1);
 
-    px(-28, -5, 56, 7, 'rgba(6, 14, 10, 0.65)');
+    px(-28, -5, 56, 7, 'rgba(15, 50, 28, 0.42)');
 
-    // 6-Stone Rainbow Cosmic Surge Aura when all 6 stones are seated!
+    // 6-Stone Rainbow Cosmic Surge Aura!
     if (pose === 'sixStoneSurge') {
       const colors = ['#c084fc', '#38bdf8', '#ff3b5c', '#f59e0b', '#10b981', '#facc15'];
       for (let i = 0; i < 6; i++) {
@@ -409,8 +635,8 @@ window.Level4Renderer = (() => {
     px(-31, -58, 12, 9, '#d9b36c');
     px(-30, -30, 10, 9, '#7e22ce');
 
-    // Front Arm / 6-Stone Infinity Gauntlet
-    const raising = ['blockBeam', 'channelTime', 'extract', 'sixStoneSurge'].includes(pose);
+    // Front Arm / Infinity Gauntlet
+    const raising = ['pushForward', 'channelTime', 'sixStoneSurge'].includes(pose);
     if (raising) {
       px(19, -70, 11, 22, '#9333ea');
       px(21, -69, 4, 18, '#c084fc');
@@ -418,21 +644,19 @@ window.Level4Renderer = (() => {
       px(19, -84, 11, 14, '#f7d58b');
 
       const auraMap = {
-        blockBeam: 'rgba(192, 132, 252, 0.55)',
-        channelTime: 'rgba(16, 185, 129, 0.56)',
-        extract: 'rgba(250, 204, 21, 0.56)',
-        sixStoneSurge: 'rgba(255, 250, 220, 0.65)'
+        pushForward: 'rgba(56, 189, 248, 0.55)',
+        channelTime: 'rgba(16, 185, 129, 0.62)',
+        sixStoneSurge: 'rgba(255, 250, 220, 0.72)'
       };
       const pulse = Math.round(Math.sin(tick * 0.28) * 5);
       px(8 - pulse / 2, -95 - pulse / 2, 34 + pulse, 34 + pulse, auraMap[pose]);
 
-      // All 6 individual stones on the raised gauntlet!
-      px(18, -83, 3, 3, '#c084fc'); // Power
-      px(22, -83, 3, 3, '#38bdf8'); // Space
-      if (stones.reality) px(26, -83, 3, 3, '#ff3b5c'); // Reality
-      px(29, -83, 3, 3, '#f59e0b'); // Soul
-      px(19, -75, 3, 3, '#10b981'); // Time
-      if (stones.mind) px(24, -77, 5, 5, '#facc15'); // MIND STONE CENTER!
+      px(18, -83, 3, 3, '#c084fc');
+      px(22, -83, 3, 3, '#38bdf8');
+      if (stones.reality) px(26, -83, 3, 3, '#ff3b5c');
+      px(29, -83, 3, 3, '#f59e0b');
+      px(19, -75, 3, 3, '#10b981');
+      if (stones.mind) px(24, -77, 5, 5, '#facc15');
     } else {
       px(20, -56, 10, 18, '#9333ea');
       px(22, -55, 4, 15, '#c084fc');
@@ -465,38 +689,12 @@ window.Level4Renderer = (() => {
     ctx.restore();
   }
 
-  function drawMindStoneBeam(fromX, fromY, toX, toY, tick) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = '#eab308';
-    ctx.lineWidth = 18 + Math.sin(tick * 0.65) * 4;
-    ctx.beginPath();
-    ctx.moveTo(fromX, fromY);
-    ctx.lineTo(toX, toY);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#fef9c3';
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.moveTo(fromX, fromY);
-    ctx.lineTo(toX, toY);
-    ctx.stroke();
-
-    // Purple Power Stone deflection shield clash at Thanos's raised gauntlet!
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(toX, toY, 26 + Math.sin(tick * 0.4) * 4, -Math.PI * 0.45, Math.PI * 0.45);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   function drawSpaceWarpPortal(sx, sy, scale, tick) {
     if (scale <= 0.02) return;
     const maxW = Math.round(80 * scale);
     const maxH = Math.round(142 * scale);
     if (maxW < 4) return;
-    ctx.fillStyle = 'rgba(14, 165, 233, 0.28)';
+    ctx.fillStyle = 'rgba(14, 165, 233, 0.30)';
     ctx.fillRect(Math.round(sx - maxW * 0.85), Math.round(sy - maxH * 0.65), Math.round(maxW * 1.7), Math.round(maxH * 1.3));
     const layers = [
       { w: maxW, h: maxH, col: '#0369a1' },
@@ -516,13 +714,16 @@ window.Level4Renderer = (() => {
     camX,
     tick,
     thanos,
+    wanda,
     vision,
     stones,
     particles,
     thanosPose,
     spawnProgress = 1,
     spawnPortalX = 155,
-    beamActive = false,
+    thanosBeamOn = false,
+    visionBlastStrength = 0,
+    visionCrackLevel = 0,
     rewindProgress = 0,
     snapFlash = 0,
     shakeX = 0,
@@ -533,8 +734,9 @@ window.Level4Renderer = (() => {
     ctx.save();
     if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
 
-    drawWakandaWorld(camX, tick);
-    drawDetailedVision(vision, camX, tick, rewindProgress);
+    drawBrightWakandaWorld(camX, tick);
+    drawDetailedVision(vision, camX, tick, rewindProgress, visionCrackLevel);
+    drawDetailedWanda(wanda, camX, tick);
 
     if (spawnProgress < 1) {
       const pScale = spawnProgress < 0.25
@@ -552,8 +754,9 @@ window.Level4Renderer = (() => {
       drawDetailedThanos(thanos, stones, camX, tick, thanosPose, tAlpha);
     }
 
-    if (beamActive) {
-      drawMindStoneBeam(vision.x - 4 - camX, GROUND_Y - 88, thanos.x + 28 - camX, GROUND_Y - 76, tick);
+    // Wanda's simultaneous dual crimson beams (left -> Thanos, right -> Vision)!
+    if (thanosBeamOn || visionBlastStrength > 0.05) {
+      drawWandaDualBeams(wanda.x, thanos.x, vision.x, camX, tick, thanosBeamOn, visionBlastStrength);
     }
 
     for (let i = particles.length - 1; i >= 0; i--) {
