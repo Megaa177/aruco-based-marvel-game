@@ -133,6 +133,16 @@ window.AudioEngine = (() => {
     timeRewind() {
       playTone(620, 'sine', 0.25, 0.06, 260);
       setTimeout(() => playTone(260, 'triangle', 0.25, 0.05, 520), 140);
+    },
+    bubblesPop() {
+      [520, 680, 840, 960, 740].forEach((n, idx) => {
+        setTimeout(() => playTone(n, 'sine', 0.09, 0.05, n + 140), idx * 55);
+      });
+    },
+    soulEclipse() {
+      playTone(95, 'sine', 1.2, 0.09, 55);
+      setTimeout(() => playTone(220, 'triangle', 0.9, 0.06, 440), 200);
+      playNoise(1.1, 0.08, 700);
     }
   };
 })();

@@ -1,19 +1,11 @@
 /**
  * ============================================================================
- * INFINITY QUEST — SHARED CROSS-STAGE STATE & HANDOFF CONTRACT
+ * INFINITY QUEST — SHARED CROSS-STAGE STATE & CONTINUOUS 3-LEVEL HANDOFF
  * ============================================================================
- * Persists collected Infinity Stones and stage progress across windows via:
- *   1) localStorage ("infinity_quest_state_v1")
- *   2) URL query parameters (?power=1&space=1&reality=0&from=stage1)
- *   3) window.InfinityQuest.onStageComplete(gameState) hook
- *   4) Custom DOM event: window "infinityQuest:stageComplete"
- *
- * Teammates building Stage 2 (Vormir), Stage 3 (Titan / Doctor Strange),
- * or Stage 4 (Wakanda / Vision) can read state via:
- *   const state = window.InfinityQuest.loadState();
- * And optionally register a navigation hook before Stage 1 finishes:
- *   window.InfinityQuest.nextStageUrl = './stage2/index.html';
- *   window.InfinityQuest.onStageComplete = (gameState) => { ... };
+ * Continuous Level Flow:
+ *   Level 1 (index.html)  -> The First Conquer (Loki -> Space Stone + Aether Bonus)
+ *   Level 2 (level2.html) -> Vormir (Red Skull & Gamora -> Soul Stone)
+ *   Level 3 (level3.html) -> Titan (Doctor Strange -> Time Stone, checks Reality Stone)
  */
 (function (global) {
   const STORAGE_KEY = 'infinity_quest_state_v1';
@@ -22,12 +14,12 @@
     currentStage: 1,
     completedStages: [],
     stones: {
-      power: true,    // Thanos starts Stage 1 with the Power Stone
-      space: false,   // Earned in Stage 1 (Loki)
-      reality: false, // Bonus in Stage 1 (Aether Red Light) — required to shatter Strange's illusion on Titan!
-      time: false,    // Earned in Stage 2 (Titan — Doctor Strange)
-      soul: false,    // Stage 3 (Vormir — Gamora)
-      mind: false     // Stage 4 (Wakanda — Vision)
+      power: true,    // Start equipped
+      space: false,   // Level 1 (Loki)
+      reality: false, // Level 1 Bonus (Aether) — required on Level 3 (Titan)
+      soul: false,    // Level 2 (Vormir — Gamora sacrifice)
+      time: false,    // Level 3 (Titan — Doctor Strange)
+      mind: false     // Level 4 (Wakanda — Vision)
     },
     stage1: {
       lokiDefeated: false,
@@ -36,9 +28,13 @@
       realityRollbackClue: 'Not the ruler of Sakaar\'s arena — the hoarder of Knowhere.'
     },
     stage2: {
+      vormirCompleted: false,
+      usedRealityBubbles: false
+    },
+    stage3: {
       strangeDefeated: false,
       usedRollback: false,
-      timeRemaining: null
+      qteSurvived: false
     },
     updatedAt: null
   };
@@ -63,24 +59,21 @@
           Object.assign(base, parsed);
           base.stones = Object.assign(clone(DEFAULT_STATE.stones), parsed.stones || {});
           base.stage1 = Object.assign(clone(DEFAULT_STATE.stage1), parsed.stage1 || {});
+          base.stage2 = Object.assign(clone(DEFAULT_STATE.stage2), parsed.stage2 || {});
+          base.stage3 = Object.assign(clone(DEFAULT_STATE.stage3), parsed.stage3 || {});
         }
       }
-    } catch (_) {
-      // Ignore storage access errors in restricted frames
-    }
+    } catch (_) {}
 
-    // URL query parameters override stored stone flags when provided
     try {
       const params = new URLSearchParams(global.location.search);
       base.stones.power = parseBoolParam(params, 'power', base.stones.power);
       base.stones.space = parseBoolParam(params, 'space', base.stones.space);
       base.stones.reality = parseBoolParam(params, 'reality', base.stones.reality);
-      base.stones.time = parseBoolParam(params, 'time', base.stones.time);
       base.stones.soul = parseBoolParam(params, 'soul', base.stones.soul);
+      base.stones.time = parseBoolParam(params, 'time', base.stones.time);
       base.stones.mind = parseBoolParam(params, 'mind', base.stones.mind);
-    } catch (_) {
-      // Ignore URL parsing issues
-    }
+    } catch (_) {}
 
     return base;
   }
@@ -90,83 +83,40 @@
     Object.assign(merged, nextState);
     merged.stones = Object.assign(clone(DEFAULT_STATE.stones), nextState.stones || {});
     merged.stage1 = Object.assign(clone(DEFAULT_STATE.stage1), nextState.stage1 || {});
+    merged.stage2 = Object.assign(clone(DEFAULT_STATE.stage2), nextState.stage2 || {});
+    merged.stage3 = Object.assign(clone(DEFAULT_STATE.stage3), nextState.stage3 || {});
     merged.updatedAt = new Date().toISOString();
 
     try {
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-    } catch (_) {
-      // Ignore storage quota / privacy errors
-    }
+    } catch (_) {}
     return merged;
   }
 
-  function buildHandoffQuery(gameState) {
-    const s = gameState.stones || {};
+  function buildStoneQuery(fromStage, nextStage, stones) {
+    const s = stones || {};
     const params = new URLSearchParams({
-      from: 'stage1',
-      nextStage: '2',
+      from: `stage${fromStage}`,
+      nextStage: String(nextStage),
       power: s.power ? '1' : '0',
       space: s.space ? '1' : '0',
       reality: s.reality ? '1' : '0',
-      needsRealityRollback: s.reality ? '0' : '1'
+      soul: s.soul ? '1' : '0',
+      time: s.time ? '1' : '0'
     });
     return params.toString();
   }
 
-  function buildNextStageUrl(baseUrl, gameState) {
+  function buildNextStageUrl(baseUrl, queryString) {
     if (!baseUrl) return null;
     const sep = baseUrl.includes('?') ? '&' : '?';
-    return `${baseUrl}${sep}${buildHandoffQuery(gameState)}`;
+    return `${baseUrl}${sep}${queryString}`;
   }
 
-  function getConfiguredNextUrl() {
-    try {
-      const params = new URLSearchParams(global.location.search);
-      const fromQuery = params.get('next');
-      if (fromQuery) return fromQuery;
-    } catch (_) {}
-    return api.nextStageUrl || 'level2.html';
-  }
-
-  function completeStage2({ stones, usedRollback = false, timeRemaining = 0 }) {
-    const current = loadState();
-    const completed = Array.from(new Set([...(current.completedStages || []), 1, 2]));
-    const payload = saveState({
-      ...current,
-      currentStage: 3,
-      completedStages: completed,
-      stones: {
-        ...current.stones,
-        power: Boolean(stones.power),
-        space: Boolean(stones.space),
-        reality: Boolean(stones.reality),
-        time: Boolean(stones.time)
-      },
-      stage2: {
-        strangeDefeated: true,
-        usedRollback: Boolean(usedRollback),
-        timeRemaining
-      }
-    });
-
-    const params = new URLSearchParams({
-      from: 'stage2',
-      nextStage: '3',
-      power: payload.stones.power ? '1' : '0',
-      space: payload.stones.space ? '1' : '0',
-      reality: payload.stones.reality ? '1' : '0',
-      time: payload.stones.time ? '1' : '0'
-    });
-
-    const handoff = {
-      ...payload,
-      handoffQuery: `?${params.toString()}`,
-      nextStageUrl: null
-    };
-
+  function dispatchComplete(handoff, queryString) {
     try {
       if (global.history && global.history.replaceState) {
-        global.history.replaceState(null, '', `${global.location.pathname}?${params.toString()}`);
+        global.history.replaceState(null, '', `${global.location.pathname}?${queryString}`);
       }
     } catch (_) {}
 
@@ -176,8 +126,6 @@
     try {
       global.dispatchEvent(new CustomEvent('infinityQuest:stageComplete', { detail: handoff }));
     } catch (_) {}
-
-    return handoff;
   }
 
   function completeStage1({ stones, aetherCorrect }) {
@@ -201,38 +149,65 @@
       }
     });
 
-    const queryString = buildHandoffQuery(payload);
-    const nextUrl = buildNextStageUrl(getConfiguredNextUrl(), payload);
-    const handoff = {
-      ...payload,
-      handoffQuery: `?${queryString}`,
-      nextStageUrl: nextUrl
-    };
+    const queryString = buildStoneQuery(1, 2, payload.stones);
+    const nextUrl = buildNextStageUrl(api.nextStageUrl || 'level2.html', queryString);
+    const handoff = { ...payload, handoffQuery: `?${queryString}`, nextStageUrl: nextUrl };
+    dispatchComplete(handoff, queryString);
+    return handoff;
+  }
 
-    // Update browser URL query string without reloading so teammates/inspectors can read it directly
-    try {
-      if (global.history && global.history.replaceState) {
-        const cleanPath = global.location.pathname;
-        global.history.replaceState(null, '', `${cleanPath}?${queryString}`);
+  function completeStage2({ stones, usedRealityBubbles = false }) {
+    const current = loadState();
+    const completed = Array.from(new Set([...(current.completedStages || []), 1, 2]));
+    const payload = saveState({
+      ...current,
+      currentStage: 3,
+      completedStages: completed,
+      stones: {
+        ...current.stones,
+        power: Boolean(stones.power),
+        space: Boolean(stones.space),
+        reality: Boolean(stones.reality),
+        soul: Boolean(stones.soul)
+      },
+      stage2: {
+        vormirCompleted: true,
+        usedRealityBubbles: Boolean(usedRealityBubbles)
       }
-    } catch (_) {
-      // file:// protocols may disallow replaceState in some browsers
-    }
+    });
 
-    // 1. Fire registered JS hook if teammates attached one
-    if (typeof api.onStageComplete === 'function') {
-      try {
-        api.onStageComplete(handoff);
-      } catch (err) {
-        console.error('[InfinityQuest] onStageComplete hook threw an error:', err);
+    const queryString = buildStoneQuery(2, 3, payload.stones);
+    const nextUrl = buildNextStageUrl('level3.html', queryString);
+    const handoff = { ...payload, handoffQuery: `?${queryString}`, nextStageUrl: nextUrl };
+    dispatchComplete(handoff, queryString);
+    return handoff;
+  }
+
+  function completeStage3({ stones, usedRollback = false, qteSurvived = false }) {
+    const current = loadState();
+    const completed = Array.from(new Set([...(current.completedStages || []), 1, 2, 3]));
+    const payload = saveState({
+      ...current,
+      currentStage: 4,
+      completedStages: completed,
+      stones: {
+        ...current.stones,
+        power: Boolean(stones.power),
+        space: Boolean(stones.space),
+        reality: Boolean(stones.reality),
+        soul: Boolean(stones.soul),
+        time: Boolean(stones.time)
+      },
+      stage3: {
+        strangeDefeated: true,
+        usedRollback: Boolean(usedRollback),
+        qteSurvived: Boolean(qteSurvived)
       }
-    }
+    });
 
-    // 2. Dispatch standard DOM CustomEvent for decoupled listeners
-    try {
-      global.dispatchEvent(new CustomEvent('infinityQuest:stageComplete', { detail: handoff }));
-    } catch (_) {}
-
+    const queryString = buildStoneQuery(3, 4, payload.stones);
+    const handoff = { ...payload, handoffQuery: `?${queryString}`, nextStageUrl: null };
+    dispatchComplete(handoff, queryString);
     return handoff;
   }
 
@@ -243,10 +218,9 @@
     onStageComplete: existing.onStageComplete || null,
     loadState,
     saveState,
-    buildHandoffQuery,
-    buildNextStageUrl,
     completeStage1,
-    completeStage2
+    completeStage2,
+    completeStage3
   };
 
   global.InfinityQuest = api;

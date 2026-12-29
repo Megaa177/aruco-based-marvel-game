@@ -7,13 +7,11 @@ A 2D pixel-art, **OpenCV ArUco** (`cv2.aruco`, `DICT_4X4_50`) controlled MCU adv
 - **Detection and identification using OpenCV**: [server.py](server.py) runs OpenCV's `cv2.aruco.ArucoDetector` (with OpenCV 4.5–5.x compatibility) on live webcam frames via `POST /api/detect-aruco`, returning subpixel corners and marker IDs.
 - **Interactive environment**: Full playable 2D game (*The First Conquer*) driven live by physical ArUco cards via webcam (with keyboard fallback).
 
-## Game Overview (Continuous Levels 1 & 2 Included on `level-2`)
-1. **Level 1 — The First Conquer (`index.html`)**: Starts with the **Power Stone**. Confront **Loki**, answer 2 MCU questions to claim the **Space Stone**, burn the wrecked ship into pitch-black space with purple Power Stone fire, encounter the **Red Light (Aether)** for the optional **Reality Stone**, and warp directly into Level 2.
-2. **Level 2 — Titan (`level2.html`)**: Confront floating **Doctor Strange**. Answer 2 hard MCU mystic trials, then face Strange's **12-armed Images of Ikonn Big Pose**:
-   - **Without the Reality Stone**: Strange blasts and defeats Thanos, triggering the **Aether Rollback Clue** to reclaim the Reality Stone before shattering his illusions.
-   - **With the Reality Stone**: Shatter Strange's illusions and answer his hard **Big Bazooka Question** (*Crimson Bands of Cyttorak*) to claim the **Time Stone**.
-3. **Stage 3 — Vormir**: Soul Stone trial with **Gamora** (open-ended handoff ready).
-4. **Stage 4 — Wakanda**: Mind Stone trial with **Vision**.
+## Game Overview (Continuous Levels 1 → 2 → 3 Included)
+1. **Level 1 — The First Conquer (`index.html`)**: Starts with the **Power Stone**. Confront **Loki**, answer 2 MCU questions to claim the **Space Stone**, burn the wrecked ship into pitch-black space with purple Power Stone fire, encounter the **Red Light (Aether)** for the optional **Reality Stone**, and warp into Vormir.
+2. **Level 2 — Vormir (`level2.html`)**: Arrive with **Gamora** and approach hovering **Red Skull** at the precipice (scored by Alan Silvestri's *"Even for You"*). Face Gamora's blank-option *"Really? Tears?"* prompt, intercept her dagger (turns into bubbles if you have the Reality Stone!), drag resisting Gamora to the cliff edge, hold to sacrifice her silently, and claim the **Soul Stone** before warping into Titan.
+3. **Level 3 — Titan (`level3.html`)**: Thanos spawns via a blue Space Stone portal, then confronts floating **Doctor Strange**. Answer 2 hard mystic trials, then face Strange's **12-armed Images of Ikonn Big Pose** (requires the Reality Stone or triggers the Aether Rollback Clue). Missing 2+ questions triggers Strange's One-Shot Mystic Blast with a multi-click QTE to break free and claim the **Time Stone**.
+4. **Stage 4 — Wakanda**: Mind Stone trial with **Vision** (open-ended handoff ready).
 
 ## Running Stage 1 (with OpenCV)
 1. Install Python dependencies (if not already installed):
