@@ -7,8 +7,29 @@ window.LEVEL4_DATA = {
   // Full Vormir OST ("Even for You") from 0:00 during gameplay & Soul World
   GAMEPLAY_OST_ID: 'TXESYfjMGqc',
   GAMEPLAY_OST_START: 0,
+  // Pre-End Black Screen Monologue Audio (Thanos "Bro speaks in quotes" short)
+  PRE_END_VIDEO_ID: 'DoLkId7424E',
+  PRE_END_DURATION_SEC: 42.6,
   // Post-credits End Screen OST ("The End Of The World" — Avengers: Doomsday)
   END_SCREEN_OST_ID: '_e2zsZGYQ_g',
+
+  // Exact timestamp-synced dialogue cues for DoLkId7424E
+  PRE_END_CUES: [
+    { t: 0.0,  speaker: 'THANOS', text: '"This universe is finite, its resources finite."' },
+    { t: 3.1,  speaker: 'THANOS', text: '"If life is left unchecked, life will cease to exist."' },
+    { t: 6.9,  speaker: 'THANOS', text: '"It needs correcting."' },
+    { t: 8.3,  speaker: 'GAMORA', text: '"You don\'t know that."' },
+    { t: 10.7, speaker: 'THANOS', text: '"I\'m the only one who knows that."' },
+    { t: 13.5, speaker: 'THANOS', text: '"At least, I\'m the only one with the will to act on it."' },
+    { t: 17.8, speaker: 'THANOS', text: '"Titan was like most planets."' },
+    { t: 20.1, speaker: 'THANOS', text: '"Too many mouths, and not enough to go around."' },
+    { t: 23.0, speaker: 'THANOS', text: '"And when we faced extinction, I offered a solution."' },
+    { t: 26.2, speaker: 'THANOS', text: '"They called me a madman."' },
+    { t: 28.8, speaker: 'THANOS', text: '"And what I predicted came to pass."' },
+    { t: 33.1, speaker: 'THANOS', text: '"With all six stones, I could simply snap my fingers..."' },
+    { t: 37.3, speaker: 'THANOS', text: '"...and they would all cease to exist."' },
+    { t: 39.2, speaker: 'THANOS', text: '"And I call that... mercy."' }
+  ],
 
   INTRO_DIALOGUES: [
     {

@@ -44,6 +44,18 @@
       background: #4ade80;
       animation: doomCursorBlink 0.75s infinite;
     }
+    #preEndBlackScreen {
+      transition: opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #preEndQuoteWrap {
+      transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #doomEndScreen {
+      transition: opacity 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #doomBgImg {
+      transition: transform 9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body class="w-full h-full bg-[#020306] font-sans antialiased overflow-hidden flex flex-col justify-between">
@@ -336,13 +348,36 @@
     </div>
   </div>
 
+  <!-- PRE-END PITCH-BLACK SCREEN: THANOS MONOLOGUE SYNCED TO DoLkId7424E -->
+  <div id="preEndBlackScreen" class="hidden fixed inset-0 z-[48] bg-black flex flex-col items-center justify-center px-6 opacity-0">
+    <div id="preEndQuoteWrap" class="max-w-3xl w-full text-center opacity-0 translate-y-3">
+      <p id="preEndSpeaker" class="font-pixel text-[11px] sm:text-xs tracking-[0.35em] text-purple-300/80 mb-5 uppercase">
+        THANOS
+      </p>
+      <p
+        id="preEndQuoteText"
+        class="font-pixel text-base sm:text-2xl md:text-3xl text-white/95 leading-relaxed tracking-wide"
+        style="text-shadow: 0 0 24px rgba(247, 213, 139, 0.28);"
+      ></p>
+    </div>
+
+    <!-- Subtle bottom-right skip control (fades smoothly into Doom End Screen) -->
+    <button
+      id="btnSkipPreEnd"
+      class="fixed bottom-5 right-6 px-3.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.12] border border-white/15 font-pixel text-[10px] text-white/45 hover:text-white/90 transition-all cursor-pointer"
+    >
+      SKIP &rarr;
+    </button>
+  </div>
+
   <!-- POST-CREDITS END SCREEN: IRON MAN HUD + DOOM TYPEWRITER + AVENGERS DOOMSDAY OST -->
-  <div id="doomEndScreen" class="hidden fixed inset-0 z-50 bg-black flex flex-col items-center justify-center overflow-hidden">
-    <!-- Full-Bleed Iron Man Helmet-HUD Background Image -->
+  <div id="doomEndScreen" class="hidden fixed inset-0 z-50 bg-black flex flex-col items-center justify-center overflow-hidden opacity-0">
+    <!-- Full-Bleed Iron Man Helmet-HUD Background Image (Smooth Slow Zoom Reveal) -->
     <img
+      id="doomBgImg"
       src="assets/ironman_end.jpg"
       alt="Iron Man HUD"
-      class="absolute inset-0 w-full h-full object-cover object-center opacity-90 select-none pointer-events-none"
+      class="absolute inset-0 w-full h-full object-cover object-center opacity-90 select-none pointer-events-none scale-110"
     />
     <!-- Subtle cinematic dark vignette & bottom gradient scrim so typed text pops cleanly -->
     <div

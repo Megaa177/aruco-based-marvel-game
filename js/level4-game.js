@@ -71,7 +71,14 @@
   const quizActionBtn = document.getElementById('quizActionBtn');
 
   const victoryOverlay = document.getElementById('victoryOverlay');
+  const preEndBlackScreen = document.getElementById('preEndBlackScreen');
+  const preEndQuoteWrap = document.getElementById('preEndQuoteWrap');
+  const preEndSpeaker = document.getElementById('preEndSpeaker');
+  const preEndQuoteText = document.getElementById('preEndQuoteText');
+  const btnSkipPreEnd = document.getElementById('btnSkipPreEnd');
+
   const doomEndScreen = document.getElementById('doomEndScreen');
+  const doomBgImg = document.getElementById('doomBgImg');
   const doomLine1 = document.getElementById('doomLine1');
   const doomLine2 = document.getElementById('doomLine2');
   const doomReplayBar = document.getElementById('doomReplayBar');
@@ -84,9 +91,10 @@
   let typewriterTimers = [];
 
   // --------------------------------------------------------------------------
-  // DUAL-TRACK YOUTUBE OST ENGINE
-  //   - Gameplay & Soul World: Full Vormir OST (TXESYfjMGqc from 0:00)
-  //   - End Screen: Avengers: Doomsday OST (_e2zsZGYQ_g from 0:00)
+  // MULTI-TRACK YOUTUBE OST ENGINE
+  //   - Gameplay & Soul World: Full Vormir OST (TXESYfjMGqc from 0:00, looping)
+  //   - Pre-End Black Screen: Thanos Monologue (DoLkId7424E, plays once + live time sync!)
+  //   - Doom End Screen: Avengers: Doomsday OST (_e2zsZGYQ_g, smooth volume fade-in!)
   // --------------------------------------------------------------------------
   const Level4Music = (() => {
     let player = null;
@@ -95,6 +103,42 @@
     let userMuted = false;
     let pendingAutoPlay = true;
     let currentVideoId = DATA.GAMEPLAY_OST_ID;
+    let shouldLoop = true;
+    let onTrackEndedCb = null;
+    let volFadeTimer = null;
+    let trackConfirmedPlaying = false;
+
+    function clearVolFade() {
+      if (volFadeTimer) {
+        clearInterval(volFadeTimer);
+        volFadeTimer = null;
+      }
+    }
+
+    function fadeVolumeTo(targetVol, durationMs = 1500) {
+      clearVolFade();
+      if (!isReady || !player) return;
+      let current = 50;
+      try { current = Number(player.getVolume()); } catch {}
+      const steps = Math.max(1, Math.round(durationMs / 60));
+      let step = 0;
+      volFadeTimer = setInterval(() => {
+        step++;
+        const next = Math.round(current + ((targetVol - current) * step) / steps);
+        try { player.setVolume(Math.max(0, Math.min(100, next))); } catch {}
+        if (step >= steps) clearVolFade();
+      }, 60);
+    }
+
+    function getCurrentTime() {
+      if (!isReady || !player || !trackConfirmedPlaying) return -1;
+      try {
+        const t = player.getCurrentTime();
+        return typeof t === 'number' && !Number.isNaN(t) ? t : -1;
+      } catch {
+        return -1;
+      }
+    }
 
     function updateButtons() {
       if (btnMusicToggle) {
@@ -127,6 +171,7 @@
     function pause() {
       userMuted = true;
       pendingAutoPlay = false;
+      clearVolFade();
       if (isReady && player) {
         try { player.pauseVideo(); } catch {}
       }
@@ -139,17 +184,22 @@
       else play();
     }
 
-    function switchTrack(videoId) {
+    function switchTrack(videoId, { loop = true, startVol = 76, fadeToVol = null, fadeMs = 1800, onEnded = null } = {}) {
       currentVideoId = videoId;
+      shouldLoop = loop;
+      onTrackEndedCb = onEnded;
+      trackConfirmedPlaying = false;
       userMuted = false;
       pendingAutoPlay = false;
+      clearVolFade();
       if (isReady && player) {
         try {
           player.unMute();
-          player.setVolume(78);
+          player.setVolume(startVol);
           player.loadVideoById({ videoId, startSeconds: 0 });
           player.playVideo();
           isPlaying = true;
+          if (fadeToVol !== null) fadeVolumeTo(fadeToVol, fadeMs);
         } catch {}
       } else {
         pendingAutoPlay = true;
@@ -179,8 +229,6 @@
             autoplay: 0,
             controls: 0,
             start: DATA.GAMEPLAY_OST_START || 0,
-            loop: 1,
-            playlist: currentVideoId,
             playsinline: 1,
             rel: 0,
             modestbranding: 1
@@ -195,13 +243,25 @@
               if (ev.data === window.YT.PlayerState.PLAYING) {
                 isPlaying = true;
                 pendingAutoPlay = false;
+                try {
+                  const vid = player.getVideoData && player.getVideoData().video_id;
+                  if (!vid || vid === currentVideoId) trackConfirmedPlaying = true;
+                } catch {
+                  trackConfirmedPlaying = true;
+                }
                 updateButtons();
               } else if (ev.data === window.YT.PlayerState.ENDED) {
-                if (!userMuted && player) {
+                if (shouldLoop && !userMuted && player) {
                   try {
                     player.seekTo(0, true);
                     player.playVideo();
                   } catch {}
+                } else {
+                  isPlaying = false;
+                  updateButtons();
+                  const cb = onTrackEndedCb;
+                  onTrackEndedCb = null;
+                  if (cb) cb();
                 }
               } else if (ev.data === window.YT.PlayerState.PAUSED) {
                 isPlaying = false;
@@ -218,7 +278,7 @@
       updateButtons();
     }
 
-    return { init, play, pause, toggle, switchTrack };
+    return { init, play, pause, toggle, switchTrack, fadeVolumeTo, getCurrentTime };
   })();
 
   function clampCamera(targetX) {
@@ -261,9 +321,12 @@
     rewindTarget: 12,
     rewindClicks: 0,
     rewindProgress: 0,
-    // Snap & Soul World
+    // Snap & Soul World & Pre-End Black Screen
     snapFlash: 0,
     inSoulWorld: false,
+    preEndStartMs: 0,
+    preEndActiveCue: -1,
+    preEndTransitioning: false,
     cameraX: 0,
     cameraTargetX: 0,
     thanosPose: 'idle',
@@ -757,56 +820,161 @@
   }
 
   // --------------------------------------------------------------------------
-  // 6. IRON MAN / DOOM END SCREEN + AVENGERS DOOMSDAY OST + TYPEWRITER!
+  // 6. PRE-END BLACK SCREEN (Synced to DoLkId7424E) -> SMOOTH CROSSFADE TO DOOM!
   // --------------------------------------------------------------------------
   function clearTypewriterTimers() {
     typewriterTimers.forEach((id) => clearTimeout(id));
     typewriterTimers = [];
   }
 
-  function enterDoomEndScreen() {
-    state.phase = 'DOOM_END_SCREEN';
+  function showPreEndCue(idx) {
+    const cue = DATA.PRE_END_CUES[idx];
+    if (!cue) return;
+    state.preEndActiveCue = idx;
+
+    // Gentle fade-out -> swap text -> smooth fade-in!
+    preEndQuoteWrap.classList.remove('opacity-100', 'translate-y-0');
+    preEndQuoteWrap.classList.add('opacity-0', 'translate-y-3');
+
+    typewriterTimers.push(setTimeout(() => {
+      if (state.phase !== 'PRE_END_BLACK_SCREEN' || state.preEndTransitioning) return;
+      preEndSpeaker.textContent = cue.speaker;
+      if (cue.speaker === 'GAMORA') {
+        preEndSpeaker.className = 'font-pixel text-[11px] sm:text-xs tracking-[0.35em] text-rose-300/80 mb-5 uppercase';
+        preEndQuoteText.className = 'font-pixel italic text-base sm:text-2xl md:text-3xl text-rose-100/90 leading-relaxed tracking-wide';
+      } else {
+        preEndSpeaker.className = 'font-pixel text-[11px] sm:text-xs tracking-[0.35em] text-[#f7d58b]/80 mb-5 uppercase';
+        preEndQuoteText.className = 'font-pixel text-base sm:text-2xl md:text-3xl text-white/95 leading-relaxed tracking-wide';
+      }
+      preEndQuoteText.textContent = cue.text;
+      requestAnimationFrame(() => {
+        preEndQuoteWrap.classList.remove('opacity-0', 'translate-y-3');
+        preEndQuoteWrap.classList.add('opacity-100', 'translate-y-0');
+      });
+    }, 240));
+  }
+
+  function enterPreEndBlackScreen() {
+    if (state.phase === 'PRE_END_BLACK_SCREEN' || state.phase === 'DOOM_END_SCREEN') return;
+    clearTypewriterTimers();
+    state.phase = 'PRE_END_BLACK_SCREEN';
+    state.preEndStartMs = performance.now();
+    state.preEndActiveCue = -1;
+    state.preEndTransitioning = false;
     updateHUD();
+
     if (finishBanner) finishBanner.classList.add('hidden');
     if (victoryOverlay) victoryOverlay.classList.add('hidden');
-    doomEndScreen.classList.remove('hidden');
 
-    Level4Music.switchTrack(DATA.END_SCREEN_OST_ID);
+    preEndQuoteText.textContent = '';
+    preEndQuoteWrap.classList.remove('opacity-100', 'translate-y-0');
+    preEndQuoteWrap.classList.add('opacity-0', 'translate-y-3');
+    preEndBlackScreen.classList.remove('hidden', 'opacity-100');
+    preEndBlackScreen.classList.add('opacity-0');
 
+    // Smooth 1.5s fade to pure pitch-black!
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        preEndBlackScreen.classList.remove('opacity-0');
+        preEndBlackScreen.classList.add('opacity-100');
+      });
+    });
+
+    // Switch immediately to DoLkId7424E ("This universe is finite...") — plays once!
+    Level4Music.switchTrack(DATA.PRE_END_VIDEO_ID, {
+      loop: false,
+      startVol: 25,
+      fadeToVol: 88,
+      fadeMs: 1200,
+      onEnded: () => smoothTransitionToDoomEndScreen()
+    });
+  }
+
+  // Ultra-smooth 2.4s crossfade + gentle Ken Burns zoom + audio fade-in to Doom End Screen!
+  function smoothTransitionToDoomEndScreen() {
+    if (state.preEndTransitioning || state.phase === 'DOOM_END_SCREEN') return;
+    state.preEndTransitioning = true;
     clearTypewriterTimers();
-    doomLine1.innerHTML = '';
-    doomLine2.innerHTML = '';
-    doomReplayBar.classList.add('opacity-0', 'pointer-events-none');
 
-    const text1 = 'DOOM WILL RETURN in ....';
-    const text2 = 'avengers will not';
+    // Step 1: Softly dissolve the last Thanos quote & fade out monologue audio
+    preEndQuoteWrap.classList.remove('opacity-100', 'translate-y-0');
+    preEndQuoteWrap.classList.add('opacity-0', '-translate-y-2');
+    if (btnSkipPreEnd) btnSkipPreEnd.classList.add('opacity-0', 'pointer-events-none');
+    Level4Music.fadeVolumeTo(0, 950);
 
-    let t = 650;
-    for (let i = 1; i <= text1.length; i++) {
-      const slice = text1.slice(0, i);
-      typewriterTimers.push(setTimeout(() => {
-        doomLine1.innerHTML = `${slice}<span class="doom-cursor"></span>`;
-      }, t));
-      t += (text1[i - 1] === '.' ? 260 : 95);
-    }
-
-    t += 1100;
+    // Step 2: Mount Doom End Screen transparently & slowly glide into Iron Man HUD + Doomsday OST!
     typewriterTimers.push(setTimeout(() => {
-      doomLine1.textContent = text1;
-    }, t - 100));
+      state.phase = 'DOOM_END_SCREEN';
+      updateHUD();
 
-    for (let j = 1; j <= text2.length; j++) {
-      const slice2 = text2.slice(0, j);
+      doomLine1.innerHTML = '';
+      doomLine2.innerHTML = '';
+      doomReplayBar.classList.add('opacity-0', 'pointer-events-none');
+      if (doomBgImg) {
+        doomBgImg.classList.remove('scale-100');
+        doomBgImg.classList.add('scale-110');
+      }
+
+      doomEndScreen.classList.remove('hidden', 'opacity-100');
+      doomEndScreen.classList.add('opacity-0');
+
+      Level4Music.switchTrack(DATA.END_SCREEN_OST_ID, {
+        loop: true,
+        startVol: 6,
+        fadeToVol: 82,
+        fadeMs: 2600
+      });
+
+      // Trigger silky 2.4s opacity crossfade + 9s slow zoom-out reveal!
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          doomEndScreen.classList.remove('opacity-0');
+          doomEndScreen.classList.add('opacity-100');
+          if (doomBgImg) {
+            doomBgImg.classList.remove('scale-110');
+            doomBgImg.classList.add('scale-100');
+          }
+        });
+      });
+
+      // Cleanly hide the pitch-black pre-end screen after crossfade finishes
       typewriterTimers.push(setTimeout(() => {
-        doomLine2.innerHTML = `${slice2}<span class="doom-cursor" style="background:#fb7185;"></span>`;
-      }, t));
-      t += 115;
-    }
+        preEndBlackScreen.classList.add('hidden');
+        preEndBlackScreen.classList.remove('opacity-100');
+        preEndBlackScreen.classList.add('opacity-0');
+      }, 2600));
 
-    t += 1400;
-    typewriterTimers.push(setTimeout(() => {
-      doomReplayBar.classList.remove('opacity-0', 'pointer-events-none');
-    }, t));
+      // Step 3: Begin chilling Doom typewriter once Iron Man HUD has glided into view!
+      const text1 = 'DOOM WILL RETURN in ....';
+      const text2 = 'avengers will not';
+
+      let t = 2200;
+      for (let i = 1; i <= text1.length; i++) {
+        const slice = text1.slice(0, i);
+        typewriterTimers.push(setTimeout(() => {
+          doomLine1.innerHTML = `${slice}<span class="doom-cursor"></span>`;
+        }, t));
+        t += (text1[i - 1] === '.' ? 260 : 95);
+      }
+
+      t += 1100;
+      typewriterTimers.push(setTimeout(() => {
+        doomLine1.textContent = text1;
+      }, t - 100));
+
+      for (let j = 1; j <= text2.length; j++) {
+        const slice2 = text2.slice(0, j);
+        typewriterTimers.push(setTimeout(() => {
+          doomLine2.innerHTML = `${slice2}<span class="doom-cursor" style="background:#fb7185;"></span>`;
+        }, t));
+        t += 115;
+      }
+
+      t += 1400;
+      typewriterTimers.push(setTimeout(() => {
+        doomReplayBar.classList.remove('opacity-0', 'pointer-events-none');
+      }, t));
+    }, 1050));
   }
 
   // --------------------------------------------------------------------------
@@ -830,11 +998,32 @@
       } else if (state.phase === 'SNAP_READY') {
         if (marker.id === 1 && ARUCO.canTriggerAction()) triggerTheSnap();
       } else if (state.phase === 'SOUL_WORLD_FINISH') {
-        if (marker.id === 1 && ARUCO.canTriggerAction()) enterDoomEndScreen();
+        if (marker.id === 1 && ARUCO.canTriggerAction()) enterPreEndBlackScreen();
       }
     }
 
     if (state.shakeTimer > 0) state.shakeTimer--;
+
+    // Live audio-synced dialogue cues during the pitch-black pre-end screen!
+    if (state.phase === 'PRE_END_BLACK_SCREEN') {
+      if (!state.preEndTransitioning) {
+        const ytTime = Level4Music.getCurrentTime();
+        const wallTime = (performance.now() - state.preEndStartMs) / 1000;
+        const curSec = (ytTime > 0.05 && ytTime <= wallTime + 4) ? ytTime : wallTime;
+
+        let targetCue = -1;
+        for (let i = 0; i < DATA.PRE_END_CUES.length; i++) {
+          if (curSec >= DATA.PRE_END_CUES[i].t) targetCue = i;
+        }
+        if (targetCue !== state.preEndActiveCue && targetCue >= 0) {
+          showPreEndCue(targetCue);
+        }
+        if (curSec >= DATA.PRE_END_DURATION_SEC) {
+          smoothTransitionToDoomEndScreen();
+        }
+      }
+      return;
+    }
 
     if (state.visionBlastPulseTimer > 0) {
       state.visionBlastPulseTimer--;
@@ -1049,9 +1238,17 @@
     snapBanner.classList.add('hidden');
     if (finishBanner) finishBanner.classList.add('hidden');
     if (victoryOverlay) victoryOverlay.classList.add('hidden');
-    doomEndScreen.classList.add('hidden');
+    if (preEndBlackScreen) {
+      preEndBlackScreen.classList.add('hidden', 'opacity-0');
+      preEndBlackScreen.classList.remove('opacity-100');
+    }
+    if (btnSkipPreEnd) btnSkipPreEnd.classList.remove('opacity-0', 'pointer-events-none');
+    doomEndScreen.classList.add('hidden', 'opacity-0');
+    doomEndScreen.classList.remove('opacity-100');
+    state.preEndActiveCue = -1;
+    state.preEndTransitioning = false;
 
-    Level4Music.switchTrack(DATA.GAMEPLAY_OST_ID);
+    Level4Music.switchTrack(DATA.GAMEPLAY_OST_ID, { loop: true, startVol: 72 });
     startWarpIn();
   }
 
@@ -1095,7 +1292,7 @@
 
     if (state.phase === 'SOUL_WORLD_FINISH' && (k === ' ' || k === 'enter')) {
       e.preventDefault();
-      enterDoomEndScreen();
+      enterPreEndBlackScreen();
     }
   });
 
@@ -1115,7 +1312,8 @@
 
   btnQteMash.addEventListener('click', handleQteMash);
   btnTheSnap.addEventListener('click', triggerTheSnap);
-  if (btnFinishGame) btnFinishGame.addEventListener('click', enterDoomEndScreen);
+  if (btnFinishGame) btnFinishGame.addEventListener('click', enterPreEndBlackScreen);
+  if (btnSkipPreEnd) btnSkipPreEnd.addEventListener('click', smoothTransitionToDoomEndScreen);
   btnRestartLevel4.addEventListener('click', resetLevel4);
 
   document.getElementById('btnGearSettings').addEventListener('click', () => settingsDrawer.classList.toggle('hidden'));
