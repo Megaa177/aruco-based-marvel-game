@@ -4,8 +4,6 @@
  * ============================================================================
  */
 window.LEVEL2_DATA = {
-  TIME_LIMIT_SECONDS: 90,
-
   INTRO_DIALOGUES: [
     {
       speaker: 'DOCTOR STRANGE',
@@ -28,7 +26,7 @@ window.LEVEL2_DATA = {
       subtitle: 'FLOATING ABOVE THE RUINS OF TITAN',
       theme: 'strange',
       cameraTarget: 'strange',
-      text: '"You\'ll find removing a dead man\'s spell troublesome. Prove your intellect matches your strength — survive my mystic trials before time runs out."',
+      text: '"You\'ll find removing a dead man\'s spell troublesome. Prove your intellect matches your strength — survive my mystic trials."',
       cta: 'CONTINUE →'
     },
     {
@@ -55,7 +53,7 @@ window.LEVEL2_DATA = {
       ],
       correctIndex: 1,
       onCorrectFeedback: '"Sharp memory, Titan. The Book of Cagliostro indeed — let us see if you survive the next."',
-      onWrongFeedback: '"Wrong! Time bends against you (-8s). Focus and answer again!"'
+      onWrongFeedback: '"Wrong! Focus, Titan — try again!"'
     },
     {
       speaker: 'DOCTOR STRANGE — TRIAL 2 OF 3 (HARD)',
@@ -70,7 +68,7 @@ window.LEVEL2_DATA = {
       ],
       correctIndex: 0,
       onCorrectFeedback: '"177A Bleecker Street... you know more than I expected. Prepare for my true power!"',
-      onWrongFeedback: '"Wrong address! Time rewinds (-8s) — try again!"'
+      onWrongFeedback: '"Wrong address! Try again, Titan!"'
     }
   ],
 
@@ -94,7 +92,7 @@ window.LEVEL2_DATA = {
     speaker: 'AETHER ECHO — ROLLBACK CLUE',
     subtitle: 'REALITY STONE NEEDED TO BREAK STRANGE\'S ILLUSION',
     theme: 'aether',
-    text: '"Time is slipping away, Titan... recall the crimson trick you missed back in the void. CLUE: \'Not the ruler of Sakaar\'s arena — the hoarder of Knowhere.\' Answer now to claim the Reality Stone and shatter Strange\'s clones!"',
+    text: '"Recall the crimson trick you missed back in the void, Titan. CLUE: \'Not the ruler of Sakaar\'s arena — the hoarder of Knowhere.\' Answer now to claim the Reality Stone and shatter Strange\'s clones!"',
     cta: 'RE-ANSWER AETHER TRICK →'
   },
 
@@ -133,7 +131,7 @@ window.LEVEL2_DATA = {
     ],
     correctIndex: 0,
     onCorrectFeedback: '"The Crimson Bands of Cyttorak... impossible. You truly saw through every spell."',
-    onWrongFeedback: '"Wrong entity! The mystic blast drains precious seconds (-10s) — try again!"'
+    onWrongFeedback: '"Wrong entity! The mystic blast recoils — try again!"'
   },
 
   VICTORY_DIALOGUES: [

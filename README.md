@@ -9,7 +9,7 @@ A 2D pixel-art, **OpenCV ArUco** (`cv2.aruco`, `DICT_4X4_50`) controlled MCU adv
 
 ## Game Overview (Continuous Levels 1 & 2 Included on `level-2`)
 1. **Level 1 — The First Conquer (`index.html`)**: Starts with the **Power Stone**. Confront **Loki**, answer 2 MCU questions to claim the **Space Stone**, burn the wrecked ship into pitch-black space with purple Power Stone fire, encounter the **Red Light (Aether)** for the optional **Reality Stone**, and warp directly into Level 2.
-2. **Level 2 — Titan (`level2.html`)**: 90-second countdown against floating **Doctor Strange**. Answer 2 hard MCU mystic trials, then face Strange's **12-armed Images of Ikonn Big Pose**:
+2. **Level 2 — Titan (`level2.html`)**: Confront floating **Doctor Strange**. Answer 2 hard MCU mystic trials, then face Strange's **12-armed Images of Ikonn Big Pose**:
    - **Without the Reality Stone**: Strange blasts and defeats Thanos, triggering the **Aether Rollback Clue** to reclaim the Reality Stone before shattering his illusions.
    - **With the Reality Stone**: Shatter Strange's illusions and answer his hard **Big Bazooka Question** (*Crimson Bands of Cyttorak*) to claim the **Time Stone**.
 3. **Stage 3 — Vormir**: Soul Stone trial with **Gamora** (open-ended handoff ready).

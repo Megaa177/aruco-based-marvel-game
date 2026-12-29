@@ -1,16 +1,14 @@
 /**
  * ============================================================================
- * LEVEL 2: TITAN — HIGH-DETAIL PIXEL-ART RENDERER
- *   - Dusty golden-amber Titan sunset sky with blinding sun flare & ruined megastructures
- *   - Low-gravity floating pebbles, cracked rust-orange ruins & sunlit dust motes
- *   - High-detail defined Thanos (sculpted face, chin ridges, shaded armor, 4-stone gauntlet)
- *   - High-detail defined Doctor Strange:
- *       1) 'lotus'     -> Floating cross-legged with billowing Cloak & green Time Stone aura
- *       2) 'ikonn'     -> BIG POSE: Upright with 12 fanned mystic arms, crossed chest seals,
- *                         golden Eldritch mandala & shimmering mirror clones
- *       3) 'blast'     -> Fires golden Eldritch Bazooka Beam that defeats Thanos without Aether
- *       4) 'surrender' -> Yields the glowing emerald Time Stone to Thanos
- *   - Crimson Reality Stone Illusion-Shatter Wave & Aether Rollback Echo VFX
+ * LEVEL 2: TITAN — PAINTERLY TITAN VISTA & HIGH-DETAIL CHARACTER RENDERER
+ *   - Non-repeating atmospheric Titan landscape closely imitating the movie vista:
+ *       * Sunlit pale-gold clouds & blinding sun flare with warm horizon haze
+ *       * Far-left floating ruined alien cruiser silhouette
+ *       * Center-left tilted 3-pronged jagged monolith spire
+ *       * Center-right colossal crashed winged orbital megastructure with lattice dome
+ *         and diagonal sheared tower plunging into the rocky mesa
+ *       * Foreground-left slanted crashed starship hull & smooth rolling rust terrain
+ *   - High-detail defined Thanos & Doctor Strange (Floating Lotus + 12-Arm Big Pose)
  * ============================================================================
  */
 window.Level2Renderer = (() => {
@@ -23,43 +21,36 @@ window.Level2Renderer = (() => {
   let ctx = null;
 
   // Drifting golden Titan dust motes
-  const DUST_MOTES = Array.from({ length: 95 }, (_, i) => ({
+  const DUST_MOTES = Array.from({ length: 85 }, (_, i) => ({
     nx: ((i * 61 + (i % 7) * 17) % 1000) / 1000,
-    y: 30 + ((i * 43) % (VIEW_H - 65)),
-    speed: 0.18 + (i % 5) * 0.08,
+    y: 40 + ((i * 43) % (VIEW_H - 70)),
+    speed: 0.16 + (i % 5) * 0.07,
     size: i % 5 === 0 ? 3 : 2,
     phase: i * 0.7
   }));
 
-  // Eerie low-gravity floating Titan rocks hovering above the desert floor
-  const FLOATING_ROCKS = Array.from({ length: 24 }, (_, i) => ({
-    worldX: 80 + i * 82 + ((i * 19) % 35),
-    baseY: GROUND_Y - 34 - ((i * 29) % 115),
-    w: 5 + (i % 4) * 3,
-    h: 4 + (i % 3) * 2,
-    phase: i * 0.85,
-    amp: 4 + (i % 4) * 2
-  }));
-
-  // Ruined pillars, broken Titan slabs & crashed hull wreckage along the battlefield
-  const TITAN_RUINS = [
-    { worldX: 55,   kind: 'hull',   w: 165, h: 72 },
-    { worldX: 340,  kind: 'pillar', w: 36,  h: 98,  tilt: -1 },
-    { worldX: 530,  kind: 'rubble', w: 120, h: 38 },
-    { worldX: 740,  kind: 'arch',   w: 110, h: 115 },
-    { worldX: 980,  kind: 'rubble', w: 135, h: 46 },
-    { worldX: 1190, kind: 'pillar', w: 42,  h: 108, tilt: 1 },
-    { worldX: 1455, kind: 'dais',   w: 185, h: 28 },
-    { worldX: 1735, kind: 'hull',   w: 170, h: 78 }
+  // Eerie low-gravity floating pebbles drifting gently over Titan
+  const FLOATING_ROCKS = [
+    { worldX: 310,  baseY: 268, r: 3.5, phase: 0.2, amp: 5 },
+    { worldX: 520,  baseY: 240, r: 4.5, phase: 1.4, amp: 6 },
+    { worldX: 780,  baseY: 256, r: 3.0, phase: 2.3, amp: 4 },
+    { worldX: 1030, baseY: 228, r: 4.0, phase: 0.9, amp: 6 },
+    { worldX: 1290, baseY: 248, r: 3.5, phase: 3.1, amp: 5 },
+    { worldX: 1470, baseY: 215, r: 4.5, phase: 1.9, amp: 7 },
+    { worldX: 1690, baseY: 252, r: 3.5, phase: 2.7, amp: 5 }
   ];
 
-  // Scattered jagged desert stones along the rust-orange ground
-  const GROUND_STONES = Array.from({ length: 78 }, (_, i) => ({
-    worldX: 20 + ((i * 27 + (i % 5) * 9) % (WORLD_W - 40)),
-    w: 7 + ((i * 7) % 15),
-    h: 4 + ((i * 5) % 9),
-    bright: i % 3 === 0
-  }));
+  // Organic non-repeating foreground rocks & broken ruin shards
+  const TERRAIN_BOULDERS = [
+    { x: 260,  w: 44, h: 16 },
+    { x: 435,  w: 62, h: 20 },
+    { x: 675,  w: 38, h: 14 },
+    { x: 890,  w: 76, h: 24 },
+    { x: 1135, w: 54, h: 18 },
+    { x: 1350, w: 46, h: 15 },
+    { x: 1715, w: 68, h: 22 },
+    { x: 1910, w: 58, h: 19 }
+  ];
 
   function resize() {
     if (!canvasRef || !canvasRef.parentElement) return;
@@ -91,200 +82,412 @@ window.Level2Renderer = (() => {
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
+  function poly(points, fill, stroke = null, lineWidth = 1.5) {
+    ctx.beginPath();
+    points.forEach(([x, y], idx) => {
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  function drawSoftCloud(cx, cy, rx, ry, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - rx * 0.55, cy + ry * 0.2, rx * 0.65, ry * 0.72, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + rx * 0.55, cy + ry * 0.15, rx * 0.7, ry * 0.75, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   /**
    * --------------------------------------------------------------------------
-   * A. TITAN SKY, BLINDING SUN FLARE & RUINED ALIEN MEGASTRUCTURES (Image 1)
+   * A. TITAN LANDSCAPE (Directly imitating the uploaded Infinity War Titan vista)
    * --------------------------------------------------------------------------
    */
   function drawTitanWorld(camX, tick) {
-    // 1. Dusty Golden-Amber Titan Sunset Sky Gradient
+    // 1. Dusty Pale-Gold & Sun-Bleached Amber Sky (matching reference sky tones!)
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    sky.addColorStop(0, '#2a1610');
-    sky.addColorStop(0.24, '#5a2e1b');
-    sky.addColorStop(0.55, '#a86034');
-    sky.addColorStop(0.82, '#df9c5b');
-    sky.addColorStop(1, '#f3c68a');
+    sky.addColorStop(0.00, '#8d7466');
+    sky.addColorStop(0.22, '#bfa188');
+    sky.addColorStop(0.48, '#e3c39e');
+    sky.addColorStop(0.78, '#f4ddc0');
+    sky.addColorStop(1.00, '#d8a678');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, viewW, GROUND_Y);
 
-    // Hazy sunlit desert cloud bands
-    for (let c = 0; c < 8; c++) {
-      const cx = ((c * 240 - camX * 0.08 + tick * 0.07) % (viewW + 260)) - 130;
-      const cy = 22 + (c % 4) * 34;
-      px(cx, cy, 150 + (c % 3) * 45, 16, 'rgba(255, 224, 178, 0.14)');
-      px(cx + 22, cy - 8, 95, 10, 'rgba(255, 238, 205, 0.10)');
+    // Soft Painterly Layered Sunset Clouds (non-repeating, drifting slowly)
+    const cloudShift = camX * 0.04;
+    drawSoftCloud(140 - cloudShift, 38, 125, 34, 'rgba(138, 114, 102, 0.36)');
+    drawSoftCloud(190 - cloudShift, 48, 110, 26, 'rgba(255, 240, 214, 0.42)');
+    drawSoftCloud(420 - cloudShift, 68, 150, 38, 'rgba(155, 128, 112, 0.30)');
+    drawSoftCloud(470 - cloudShift, 78, 130, 28, 'rgba(255, 244, 222, 0.45)');
+    drawSoftCloud(840 - cloudShift, 34, 175, 42, 'rgba(255, 248, 232, 0.55)');
+    drawSoftCloud(1120 - cloudShift, 62, 160, 36, 'rgba(165, 132, 108, 0.28)');
+
+    // 2. FAR HORIZON MOUNTAIN SILHOUETTE (Single smooth organic ridgeline — NO repeating blocks!)
+    const mShift = camX * 0.14;
+    poly([
+      [-40, GROUND_Y],
+      [-40, 255],
+      [95 - mShift, 226],
+      [215 - mShift, 242],
+      [345 - mShift, 206],
+      [485 - mShift, 238],
+      [640 - mShift, 218],
+      [810 - mShift, 246],
+      [985 - mShift, 214],
+      [1155 - mShift, 236],
+      [1345 - mShift, 222],
+      [1520 - mShift, 244],
+      [1720 - mShift, 218],
+      [viewW + 60, 248],
+      [viewW + 60, GROUND_Y]
+    ], '#7e5a46');
+
+    // Warm atmospheric mist softening the distant mountains
+    const hazeGrad = ctx.createLinearGradient(0, 190, 0, GROUND_Y);
+    hazeGrad.addColorStop(0, 'rgba(244, 214, 176, 0.0)');
+    hazeGrad.addColorStop(0.55, 'rgba(232, 186, 140, 0.32)');
+    hazeGrad.addColorStop(1, 'rgba(165, 102, 62, 0.18)');
+    ctx.fillStyle = hazeGrad;
+    ctx.fillRect(0, 190, viewW, GROUND_Y - 190);
+
+    // 3. LEFT FLOATING RUINED ALIEN VESSEL (matching reference image far-left!)
+    const fShift = camX * 0.22;
+    const lx = 135 - fShift;
+    if (lx > -160 && lx < viewW + 160) {
+      // Main curved dark hull
+      poly([
+        [lx - 86, 140],
+        [lx - 42, 134],
+        [lx - 18, 120],
+        [lx + 16, 122],
+        [lx + 42, 134],
+        [lx + 88, 138],
+        [lx + 62, 152],
+        [lx + 24, 162],
+        [lx - 26, 160],
+        [lx - 66, 152]
+      ], '#4e3c35');
+      // Underbelly wireframe dome mesh
+      ctx.strokeStyle = 'rgba(78, 60, 53, 0.65)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(lx, 162, 26, 8, 0, 0, Math.PI);
+      ctx.stroke();
+      // Sunlit upper ridge
+      ctx.strokeStyle = 'rgba(245, 206, 160, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(lx - 82, 139);
+      ctx.lineTo(lx - 18, 121);
+      ctx.lineTo(lx + 84, 137);
+      ctx.stroke();
     }
 
-    // Blinding Titan Sun behind the giant ruined megastructure (0.12x parallax)
-    const sunX = Math.round(viewW * 0.72 - camX * 0.08);
-    const sunY = 58;
-    const sunGlow = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 210);
-    sunGlow.addColorStop(0, 'rgba(255, 252, 235, 0.96)');
-    sunGlow.addColorStop(0.14, 'rgba(255, 226, 158, 0.72)');
-    sunGlow.addColorStop(0.45, 'rgba(234, 138, 62, 0.28)');
-    sunGlow.addColorStop(1, 'rgba(234, 138, 62, 0)');
-    ctx.fillStyle = sunGlow;
-    ctx.fillRect(sunX - 210, sunY - 210, 420, 420);
-
-    // 2. FAR PARALLAX SILHOUETTES (0.18x): Distant Mountains, Left Floating Ship, Split Monolith
-    const farX = camX * 0.18;
-
-    // Distant hazy mountain ridge
-    for (let mx = -60; mx < viewW + 120; mx += 90) {
-      const rx = mx - (farX % 90);
-      const mh = 54 + ((Math.abs(Math.floor((mx + farX) / 90)) * 29) % 48);
-      px(rx, GROUND_Y - mh, 96, mh, '#6b3e28');
-      px(rx + 18, GROUND_Y - mh - 14, 58, 16, '#7a472e');
+    // 4. CENTER-LEFT TILTED 3-PRONGED SPLIT MONOLITH (matching reference image center-left!)
+    const mx = 375 - camX * 0.26;
+    if (mx > -140 && mx < viewW + 140) {
+      poly([
+        [mx - 36, GROUND_Y - 12],
+        [mx - 28, 232],
+        // Far-left angled prong
+        [mx - 74, 182],
+        [mx - 62, 170],
+        [mx - 24, 198],
+        // Tall middle-left prong
+        [mx - 36, 98],
+        [mx - 16, 94],
+        [mx - 2, 166],
+        // Tall middle-right prong
+        [mx + 14, 108],
+        [mx + 34, 114],
+        [mx + 26, 202],
+        [mx + 46, 214],
+        [mx + 34, GROUND_Y - 10]
+      ], '#4c3a32');
+      // Subtle sunlit haze edge on right flank of monolith
+      poly([
+        [mx + 24, 112],
+        [mx + 34, 114],
+        [mx + 26, 202],
+        [mx + 46, 214],
+        [mx + 34, GROUND_Y - 10],
+        [mx + 22, GROUND_Y - 10],
+        [mx + 18, 196]
+      ], 'rgba(176, 132, 98, 0.32)');
     }
 
-    // Left Distant Floating Ruined Alien Vessel (matching Image 1 left silhouette!)
-    const shipLeftX = Math.round(135 - farX);
-    if (shipLeftX > -180 && shipLeftX < viewW + 180) {
-      px(shipLeftX - 72, 128, 144, 12, '#4d3126');
-      px(shipLeftX - 54, 140, 108, 12, '#40271e');
-      px(shipLeftX - 28, 152, 56, 10, '#5a3a2d');
-      px(shipLeftX - 18, 118, 36, 10, '#4d3126');
-      // Subtle sunlit rim
-      px(shipLeftX - 70, 128, 140, 2, '#d89b66');
-    }
+    // 5. COLOSSAL CRASHED TITAN MEGASTRUCTURE & ROCKY MESA (Centerpiece of reference image!)
+    const megaX = 835 - camX * 0.34;
+    if (megaX > -460 && megaX < viewW + 460) {
+      // Smooth massive rocky mesa rising under the megastructure
+      poly([
+        [megaX - 210, GROUND_Y],
+        [megaX - 150, 265],
+        [megaX - 88, 196],
+        [megaX + 85, 192],
+        [megaX + 185, 255],
+        [megaX + 295, GROUND_Y]
+      ], '#3c261d');
 
-    // Iconic Split Pronged Ruined Monolith Tower (matching Image 1 center-left!)
-    const monoX = Math.round(335 - farX);
-    if (monoX > -120 && monoX < viewW + 120) {
-      // Base trunk
-      px(monoX - 26, 214, 58, GROUND_Y - 214, '#472a20');
-      // Left leaning spire prong
-      for (let s = 0; s < 14; s++) {
-        px(monoX - 28 - s * 1.4, 214 - s * 8, 18, 10, '#4d2e23');
+      // Lighter dusty hillside slope highlight on right of mesa
+      poly([
+        [megaX + 55, 194],
+        [megaX + 85, 192],
+        [megaX + 185, 255],
+        [megaX + 295, GROUND_Y],
+        [megaX + 125, GROUND_Y]
+      ], '#523426');
+
+      // Blinding white-gold Titan Sun peeking right over the upper right shoulder of the megastructure!
+      const sunX = megaX + 122;
+      const sunY = 48;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 5, sunX, sunY, 175);
+      sunGrad.addColorStop(0.0, 'rgba(255, 255, 245, 0.98)');
+      sunGrad.addColorStop(0.14, 'rgba(255, 236, 188, 0.82)');
+      sunGrad.addColorStop(0.45, 'rgba(236, 152, 74, 0.34)');
+      sunGrad.addColorStop(1.0, 'rgba(236, 152, 74, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(sunX - 175, sunY - 175, 350, 350);
+
+      // Upper soaring angled wing fins rising into the top edge (reference top-right!)
+      poly([
+        [megaX - 42, 46],
+        [megaX - 125, -10],
+        [megaX - 18, -10],
+        [megaX + 46, 54]
+      ], '#73442b');
+      poly([
+        [megaX + 68, 52],
+        [megaX + 106, -10],
+        [megaX + 165, -10],
+        [megaX + 112, 62]
+      ], '#8c5334');
+
+      // Skeletal curved wire-lattice dome on top & bottom of the colossal hull
+      ctx.save();
+      ctx.strokeStyle = 'rgba(72, 45, 32, 0.72)';
+      ctx.lineWidth = 1.2;
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(megaX + 36, 62, 62 - Math.abs(i) * 8, 36, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
       }
-      // Center tall jagged prong
-      px(monoX - 8, 108, 22, 110, '#42261d');
-      px(monoX + 10, 110, 4, 108, '#965d3a'); // Sunlit right edge
-      // Right jagged prong
-      for (let s = 0; s < 12; s++) {
-        px(monoX + 14 + s * 1.1, 214 - s * 8, 16, 10, '#4a2b20');
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.ellipse(megaX + 25, 176, 68, 18 - Math.abs(i) * 3, 0, 0, Math.PI);
+        ctx.stroke();
       }
-      px(monoX + 26, 126, 4, 88, '#b57447');
-    }
+      ctx.restore();
 
-    // 3. MASSIVE TILTED TITAN MEGASTRUCTURE & VERTICAL PILLAR (0.32x parallax — Image 1 centerpiece!)
-    const megaX = Math.round(690 - camX * 0.32);
-    if (megaX > -380 && megaX < viewW + 380) {
-      // Towering rocky mesa base under the megastructure
-      px(megaX - 105, 196, 240, GROUND_Y - 196, '#3a2017');
-      px(megaX - 82, 178, 185, 24, '#44261c');
+      // Massive Left Cantilevered Armored Wing-Hull
+      poly([
+        [megaX - 290, 12],
+        [megaX - 270, -4],
+        [megaX - 18, 22],
+        [megaX + 20, 74],
+        [megaX - 185, 86],
+        [megaX - 255, 62]
+      ], '#462b1f');
+      poly([
+        [megaX - 240, 56],
+        [megaX - 35, 58],
+        [megaX - 25, 108],
+        [megaX - 210, 114]
+      ], '#341e16');
 
-      // Huge horizontal curved alien warship wings / orbital station hull
-      px(megaX - 215, 22, 175, 42, '#3d241b');
-      px(megaX - 195, 64, 130, 34, '#331d16');
-      px(megaX + 35, 34, 235, 58, '#40241b');
-      px(megaX + 75, 92, 165, 32, '#351e16');
-      // Central massive bulbous dome & exposed skeletal lattice ribs
-      px(megaX - 55, 26, 145, 96, '#361f17');
-      px(megaX - 35, 12, 95, 22, '#5c3828');
+      // Massive Central Core & Right Sweeping Wing-Hull
+      poly([
+        [megaX - 24, 54],
+        [megaX + 95, 42],
+        [megaX + 285, 22],
+        [megaX + 355, 48],
+        [megaX + 315, 124],
+        [megaX + 135, 158],
+        [megaX + 24, 172],
+        [megaX - 42, 134]
+      ], '#3e241a');
+      // Warm orange backlit under-wing glow on the far right
+      poly([
+        [megaX + 135, 146],
+        [megaX + 310, 112],
+        [megaX + 275, 152],
+        [megaX + 150, 166]
+      ], 'rgba(180, 96, 48, 0.55)');
+
+      // Iconic MASSIVE DIAGONAL SHEARED PILLAR plunging down from the hull into the desert floor!
+      poly([
+        [megaX - 32, 34],
+        [megaX - 4, 38],
+        [megaX - 34, 152],
+        [megaX - 58, 286],
+        [megaX - 102, 288],
+        [megaX - 88, 144]
+      ], '#2b1812');
+      // Crisp sunlit edge & ribbed panel details along the diagonal pillar
+      poly([
+        [megaX - 14, 38],
+        [megaX - 4, 38],
+        [megaX - 34, 152],
+        [megaX - 58, 286],
+        [megaX - 68, 286],
+        [megaX - 44, 150]
+      ], '#7a4d34');
+      ctx.strokeStyle = 'rgba(238, 178, 124, 0.35)';
+      ctx.lineWidth = 1.5;
       for (let r = 0; r < 6; r++) {
-        px(megaX - 48 + r * 18, 18, 3, 106, '#754630');
+        const py = 72 + r * 32;
+        const pxL = megaX - 45 - r * 8;
+        ctx.beginPath();
+        ctx.moveTo(pxL, py);
+        ctx.lineTo(pxL + 36, py + 4);
+        ctx.stroke();
       }
-      // Blazing sunlit rim highlight along upper hull facing the sun
-      px(megaX - 210, 22, 165, 3, '#e8a86b');
-      px(megaX + 40, 34, 225, 3, '#f6c586');
 
-      // Massive tilted vertical sheared support leg crashing into Titan's surface!
-      for (let s = 0; s < 24; s++) {
-        const lx = megaX - 65 - s * 2.2;
-        const ly = 56 + s * 10;
-        px(lx, ly, 36, 14, '#291610');
-        px(lx + 30, ly, 5, 14, '#8c5334'); // Sunlit metal rim
+      // Subtle warm orange horizontal anamorphic lens flare streaking from the sun!
+      const flare = ctx.createLinearGradient(megaX - 240, sunY, megaX + 340, sunY);
+      flare.addColorStop(0, 'rgba(245, 145, 70, 0)');
+      flare.addColorStop(0.55, 'rgba(255, 185, 110, 0.38)');
+      flare.addColorStop(0.7, 'rgba(255, 245, 215, 0.65)');
+      flare.addColorStop(1, 'rgba(245, 145, 70, 0)');
+      ctx.fillStyle = flare;
+      ctx.fillRect(megaX - 240, sunY - 3, 580, 6);
+    }
+
+    // 6. MIDGROUND ROLLING TITAN HILLS & FAR-RIGHT RUINED STRUCTURE (0.65x parallax)
+    const hillShift = camX * 0.65;
+    poly([
+      [-40, GROUND_Y],
+      [-40, 294],
+      [180 - hillShift, 284],
+      [420 - hillShift, 302],
+      [680 - hillShift, 286],
+      [960 - hillShift, 298],
+      [1260 - hillShift, 280],
+      [1540 - hillShift, 294],
+      [1840 - hillShift, 282],
+      [viewW + 120, 296],
+      [viewW + 120, GROUND_Y]
+    ], '#5c3827');
+
+    // 7. FOREGROUND-LEFT SLANTED CRASHED STARSHIP HULL (exact reference bottom-left!)
+    const hullX = 0 - camX;
+    if (hullX > -340 && hullX < viewW + 40) {
+      poly([
+        [hullX - 10, 218],
+        [hullX + 195, 282],
+        [hullX + 235, GROUND_Y + 6],
+        [hullX - 10, GROUND_Y + 6]
+      ], '#2b1811');
+      // Bright sunlit metallic top deck plate of crashed hull
+      poly([
+        [hullX - 10, 224],
+        [hullX + 188, 286],
+        [hullX + 178, 298],
+        [hullX - 10, 240]
+      ], '#c9a382');
+      // Dark panel recessed stripe
+      poly([
+        [hullX - 10, 244],
+        [hullX + 172, 300],
+        [hullX + 162, 312],
+        [hullX - 10, 260]
+      ], '#42261b');
+    }
+
+    // 8. RUINED ANCIENT TITAN STONE DAIS UNDER FLOATING DOCTOR STRANGE (smooth beveled stone, no stairs!)
+    const daisX = 1445 - camX;
+    if (daisX < viewW + 120 && daisX + 240 > -120) {
+      poly([
+        [daisX, GROUND_Y + 2],
+        [daisX + 18, GROUND_Y - 14],
+        [daisX + 192, GROUND_Y - 14],
+        [daisX + 215, GROUND_Y + 2]
+      ], '#3f2419', '#8c5a3c', 1.5);
+      poly([
+        [daisX + 28, GROUND_Y - 14],
+        [daisX + 42, GROUND_Y - 24],
+        [daisX + 168, GROUND_Y - 24],
+        [daisX + 182, GROUND_Y - 14]
+      ], '#523021', '#c78c5d', 1.5);
+    }
+
+    // 9. ORGANIC BOULDERS & BROKEN CONCRETE RIBS (1.0x world scroll — non-repeating!)
+    TERRAIN_BOULDERS.forEach((b) => {
+      const bx = b.x - camX;
+      if (bx + b.w < -20 || bx > viewW + 20) return;
+      poly([
+        [bx, GROUND_Y + 2],
+        [bx + b.w * 0.18, GROUND_Y - b.h * 0.72],
+        [bx + b.w * 0.52, GROUND_Y - b.h],
+        [bx + b.w * 0.86, GROUND_Y - b.h * 0.65],
+        [bx + b.w, GROUND_Y + 2]
+      ], '#46281c');
+      // Sunlit crest
+      poly([
+        [bx + b.w * 0.18, GROUND_Y - b.h * 0.72],
+        [bx + b.w * 0.52, GROUND_Y - b.h],
+        [bx + b.w * 0.86, GROUND_Y - b.h * 0.65],
+        [bx + b.w * 0.55, GROUND_Y - b.h * 0.62]
+      ], 'rgba(206, 146, 98, 0.45)');
+    });
+
+    // Subtle ruined concrete wall ribs near right foreground (matching bottom-right of Image 1!)
+    const ribBaseX = 1120 - camX;
+    if (ribBaseX < viewW + 100 && ribBaseX + 260 > -100) {
+      for (let i = 0; i < 8; i++) {
+        const rx = ribBaseX + i * 24;
+        const rh = 18 + ((i * 7) % 14);
+        px(rx, GROUND_Y - rh + 4, 8, rh, '#3a2218');
+        px(rx + 6, GROUND_Y - rh + 4, 2, rh, '#8f5d3e');
       }
     }
 
-    // Subtle horizontal orange anamorphic sun flare streak across upper sky
-    px(Math.max(0, sunX - 260), sunY - 2, 520, 4, 'rgba(255, 210, 145, 0.22)');
-
-    // 4. MIDGROUND & FOREGROUND RUINS (0.85x & 1.0x world scroll)
-    TITAN_RUINS.forEach((ruin) => {
-      const rx = Math.round(ruin.worldX - camX);
-      if (rx + ruin.w < -60 || rx > viewW + 60) return;
-
-      if (ruin.kind === 'hull') {
-        // Slanted crashed starship plating (matching Image 1 bottom-left!)
-        for (let s = 0; s < 12; s++) {
-          const sx = rx + s * 11;
-          const sy = GROUND_Y - ruin.h + s * 5;
-          px(sx, sy, 34, ruin.h - s * 4, '#2d1812');
-          px(sx, sy, 34, 5, '#b87a4e'); // Sunlit steel rib
-          px(sx, sy + 10, 34, 3, '#5c3424');
-        }
-      } else if (ruin.kind === 'pillar') {
-        for (let s = 0; s < 10; s++) {
-          const sx = rx + s * 2 * (ruin.tilt || 1);
-          const sy = GROUND_Y - ruin.h + s * 10;
-          px(sx, sy, ruin.w, 12, '#3a2017');
-          px(sx + ruin.w - 5, sy, 5, 12, '#995c38');
-        }
-        // Broken top jagged teeth
-        px(rx, GROUND_Y - ruin.h - 10, 14, 12, '#3a2017');
-        px(rx + 20, GROUND_Y - ruin.h - 6, 12, 8, '#4f2c1f');
-      } else if (ruin.kind === 'arch') {
-        px(rx, GROUND_Y - ruin.h, 24, ruin.h, '#361d15');
-        px(rx + 18, GROUND_Y - ruin.h, 6, ruin.h, '#8f5534');
-        px(rx + ruin.w - 24, GROUND_Y - ruin.h + 18, 24, ruin.h - 18, '#361d15');
-        px(rx + ruin.w - 6, GROUND_Y - ruin.h + 18, 6, ruin.h - 18, '#8f5534');
-        // Broken lintel span
-        px(rx, GROUND_Y - ruin.h, 74, 18, '#42241a');
-        px(rx, GROUND_Y - ruin.h, 74, 4, '#b37044');
-      } else if (ruin.kind === 'dais') {
-        // Shattered ancient stone sanctuary steps beneath floating Doctor Strange
-        px(rx, GROUND_Y - 14, ruin.w, 14, '#3d2218');
-        px(rx, GROUND_Y - 14, ruin.w, 3, '#b57448');
-        px(rx + 22, GROUND_Y - 26, ruin.w - 44, 12, '#4a291d');
-        px(rx + 22, GROUND_Y - 26, ruin.w - 44, 3, '#d4915e');
-      } else {
-        // Jagged Titan rubble mound
-        px(rx, GROUND_Y - Math.round(ruin.h * 0.5), ruin.w, Math.round(ruin.h * 0.5), '#331b13');
-        px(rx + 16, GROUND_Y - ruin.h, ruin.w - 36, ruin.h, '#3f2218');
-        px(rx + 16, GROUND_Y - ruin.h, ruin.w - 36, 3, '#9c5f3a');
-      }
-    });
-
-    // 5. Low-Gravity Floating Titan Pebbles (iconic Titan gravity anomaly!)
+    // 10. Low-Gravity Floating Titan Pebbles
     FLOATING_ROCKS.forEach((rock) => {
-      const sx = Math.round(rock.worldX - camX);
+      const sx = rock.worldX - camX;
       if (sx < -20 || sx > viewW + 20) return;
-      const bob = Math.sin(tick * 0.04 + rock.phase) * rock.amp;
-      const ry = Math.round(rock.baseY + bob);
-      px(sx, ry, rock.w, rock.h, '#4a291d');
-      px(sx, ry, rock.w, 2, '#c78252');
+      const ry = rock.baseY + Math.sin(tick * 0.04 + rock.phase) * rock.amp;
+      poly([
+        [sx - rock.r, ry],
+        [sx - rock.r * 0.3, ry - rock.r * 0.8],
+        [sx + rock.r, ry - rock.r * 0.2],
+        [sx + rock.r * 0.4, ry + rock.r * 0.7]
+      ], '#4a2b1e', 'rgba(218, 162, 112, 0.55)', 1);
     });
 
-    // 6. Cracked Rust-Orange Desert Floor & Scattered Stones
-    px(0, GROUND_Y, viewW, 18, '#542c1b');
-    px(0, GROUND_Y, viewW, 3, '#b87246'); // Sunlit dusty desert crest
-    px(0, GROUND_Y + 4, viewW, 3, '#733d25');
+    // 11. Smooth Dusty Rust-Orange Desert Ground Plane (No chunky stair blocks!)
+    const floorGrad = ctx.createLinearGradient(0, GROUND_Y, 0, VIEW_H);
+    floorGrad.addColorStop(0.0, '#855338');
+    floorGrad.addColorStop(0.12, '#613926');
+    floorGrad.addColorStop(0.45, '#3b2116');
+    floorGrad.addColorStop(1.0, '#1e100a');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, GROUND_Y, viewW, VIEW_H - GROUND_Y);
 
-    GROUND_STONES.forEach((st) => {
-      const sx = Math.round(st.worldX - camX);
-      if (sx + st.w < -10 || sx > viewW + 10) return;
-      px(sx, GROUND_Y - st.h + 1, st.w, st.h, st.bright ? '#5e3220' : '#3a1e14');
-      px(sx, GROUND_Y - st.h + 1, st.w, 2, '#c27b4c');
-    });
+    // Soft sunlit dusty crest line along the ground
+    ctx.fillStyle = 'rgba(232, 180, 128, 0.45)';
+    ctx.fillRect(0, GROUND_Y, viewW, 2);
 
-    // Dark rocky foreground silhouette below ground
-    px(0, GROUND_Y + 16, viewW, VIEW_H - (GROUND_Y + 16), '#1d0e09');
-    for (let wx = 0; wx <= WORLD_W; wx += 26) {
-      const sx = Math.round(wx - camX);
-      if (sx + 32 < 0 || sx > viewW) continue;
-      const bump = (wx * 13) % 12;
-      px(sx, GROUND_Y + 12 - bump, 28, 14 + bump, '#26130c');
-    }
-
-    // 7. Drifting Sunlit Golden Dust Motes
+    // 12. Drifting Golden Sunlit Dust Motes
     DUST_MOTES.forEach((m) => {
       const mx = ((m.nx * viewW - tick * m.speed - camX * 0.25) % viewW + viewW) % viewW;
       const my = m.y + Math.sin(tick * 0.03 + m.phase) * 4;
-      const alpha = 0.22 + 0.38 * Math.abs(Math.sin(tick * 0.04 + m.phase));
+      const alpha = 0.2 + 0.35 * Math.abs(Math.sin(tick * 0.04 + m.phase));
       ctx.globalAlpha = alpha;
-      px(mx, my, m.size, m.size, '#fde68a');
+      px(mx, my, m.size, m.size, '#fef3c7');
     });
     ctx.globalAlpha = 1;
   }
@@ -299,14 +502,12 @@ window.Level2Renderer = (() => {
     ctx.translate(Math.round(cx), Math.round(cy));
     ctx.rotate(tick * 0.025);
 
-    // Outer arcane glowing ring
     ctx.strokeStyle = colorMain;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Inner dashed rune ring
     ctx.strokeStyle = colorCore;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]);
@@ -315,7 +516,6 @@ window.Level2Renderer = (() => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Two overlapping rotated mystic squares (classic Doctor Strange sigil!)
     const sq = radius * 0.62;
     ctx.strokeStyle = colorMain;
     ctx.lineWidth = 2;
@@ -329,28 +529,25 @@ window.Level2Renderer = (() => {
   }
 
   function drawStrangeFaceAndHead(yOffset = -72) {
-    // Neck
     px(-4, yOffset + 15, 8, 5, '#d9ab92');
-    // Sculpted face & cheekbones
     px(-8, yOffset, 16, 17, '#f5d0bc');
-    px(-8, yOffset + 9, 3, 7, '#e2b39c'); // Left cheek shadow
-    px(5, yOffset + 9, 3, 7, '#e2b39c');  // Right cheek shadow
-    // Swept-back dark hair with iconic silver-white streaks at the temples!
+    px(-8, yOffset + 9, 3, 7, '#e2b39c');
+    px(5, yOffset + 9, 3, 7, '#e2b39c');
     px(-10, yOffset - 6, 20, 8, '#1c192b');
     px(-8, yOffset - 9, 16, 4, '#2a253d');
     px(-11, yOffset - 2, 3, 10, '#1c192b');
     px(8, yOffset - 2, 3, 10, '#1c192b');
-    // Silver temple streaks!
+    // Silver temple streaks
     px(-10, yOffset + 2, 3, 5, '#e2e8f0');
     px(7, yOffset + 2, 3, 5, '#e2e8f0');
-    // Defined brows & sharp focused eyes
+    // Defined brows & eyes
     px(-6, yOffset + 4, 5, 2, '#1e1b2e');
     px(1, yOffset + 4, 5, 2, '#1e1b2e');
     px(-5, yOffset + 6, 3, 2, '#ffffff');
     px(2, yOffset + 6, 3, 2, '#ffffff');
     px(-4, yOffset + 6, 2, 2, '#1e293b');
     px(3, yOffset + 6, 2, 2, '#1e293b');
-    // Iconic sculpted Doctor Strange mustache & pointed goatee!
+    // Mustache & pointed goatee
     px(-5, yOffset + 11, 10, 2, '#1c192b');
     px(-4, yOffset + 13, 2, 3, '#1c192b');
     px(2, yOffset + 13, 2, 3, '#1c192b');
@@ -362,7 +559,6 @@ window.Level2Renderer = (() => {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(Math.round(sx), Math.round(sy));
-    // Translucent golden-rimmed mystic clone of Strange
     px(-22, -62, 44, 58, 'rgba(245, 158, 11, 0.28)');
     px(-14, -56, 28, 52, 'rgba(30, 58, 95, 0.55)');
     px(-18, -56, 36, 12, 'rgba(185, 28, 28, 0.65)');
@@ -375,18 +571,14 @@ window.Level2Renderer = (() => {
     if (sx < -220 || sx > viewW + 220) return;
 
     const hover = Math.round(Math.sin(tick * 0.06) * 5);
-    const baseY = GROUND_Y - 26; // Above the ruined Titan dais
+    const baseY = GROUND_Y - 24;
 
-    // Ground mystic shadow directly beneath levitating Strange
-    px(sx - 24, GROUND_Y - 29, 48, 5, 'rgba(28, 12, 8, 0.55)');
+    px(sx - 24, GROUND_Y - 27, 48, 5, 'rgba(28, 12, 8, 0.55)');
 
-    // ------------------------------------------------------------------------
-    // POSE 2 & 3: THE BIG POSE — 12-ARMED "IMAGES OF IKONN" (Image 3!)
-    // ------------------------------------------------------------------------
+    // POSE 2 & 3: THE BIG POSE — 12-ARMED "IMAGES OF IKONN"
     if (strange.pose === 'ikonn' || strange.pose === 'blast') {
       const sy = baseY - 26 + hover;
 
-      // Shimmering mirror-clones flanking Strange (until Thanos shatters them with Reality Stone!)
       if (!strange.illusionsShattered) {
         const cloneSpread = Math.round(62 + Math.sin(tick * 0.07) * 8);
         drawStrangeSilhouetteClone(sx - cloneSpread, sy + 4, tick, 0.48);
@@ -395,7 +587,6 @@ window.Level2Renderer = (() => {
         drawStrangeSilhouetteClone(sx + cloneSpread * 1.8, sy + 10, tick, 0.26);
       }
 
-      // Massive spinning golden Eldritch Mandala Halo behind Strange
       drawEldritchMandala(sx, sy - 44, 62, tick, '#f59e0b', '#fef08a');
       if (!strange.illusionsShattered) {
         drawEldritchMandala(sx, sy - 44, 82, -tick * 0.7, 'rgba(251, 146, 60, 0.55)', 'rgba(254, 240, 138, 0.45)');
@@ -404,9 +595,8 @@ window.Level2Renderer = (() => {
       ctx.save();
       ctx.translate(sx, sy);
 
-      // 12 SYMMETRICALLY FANNED MYSTIC ARMS (6 Left + 6 Right — exact Images of Ikonn pose!)
       const armAngles = [-78, -52, -26, 0, 26, 52];
-      const armSpread = strange.ikonnOpen; // Animates 0 -> 1 smoothly!
+      const armSpread = strange.ikonnOpen;
       armAngles.forEach((deg, idx) => {
         const pulse = Math.sin(tick * 0.1 + idx * 0.8) * 3;
         const len = Math.round((46 + (idx === 2 || idx === 3 ? 8 : 0)) * armSpread + pulse * 0.4);
@@ -418,78 +608,63 @@ window.Level2Renderer = (() => {
           ctx.translate(side * 10, -48);
           ctx.rotate(side === 1 ? rad : Math.PI - rad);
 
-          // Layered banded Sanctum sleeve arm
           px(0, -5, len, 10, '#1e3a5f');
           px(0, -5, len, 2, '#60a5fa');
-          // Decorative wrapped arm cuffs (just like Reference Image 3!)
           for (let b = 8; b < len - 6; b += 8) {
             px(b, -5, 3, 10, '#94a3b8');
           }
-          // Outstretched mystic hand + splayed fingers
           px(len, -5, 9, 10, '#f5d0bc');
           px(len + 8, -7, 6, 2, '#fde6d8');
           px(len + 9, -3, 7, 2, '#fde6d8');
           px(len + 9, 1, 7, 2, '#fde6d8');
           px(len + 8, 5, 6, 2, '#fde6d8');
-          // Tiny golden mystic spark on fingertips
           if (tick % 12 < 6) px(len + 14, -2, 3, 3, '#fde047');
 
           ctx.restore();
         });
       });
 
-      // Wide Flared Crimson Cloak of Levitation behind upright body
       const cloakWave = Math.round(Math.sin(tick * 0.1) * 4);
       px(-28 - cloakWave, -56, 56 + cloakWave * 2, 62, '#991b1b');
       px(-24 - cloakWave, -52, 48 + cloakWave * 2, 54, '#b91c1c');
-      // Gold brocade Cloak border trim
       px(-28 - cloakWave, -56, 4, 62, '#f59e0b');
       px(24 + cloakWave, -56, 4, 62, '#f59e0b');
       px(-26 - cloakWave, 4, 52 + cloakWave * 2, 4, '#f59e0b');
 
-      // High Sculpted Cloak Collar framing Strange's head
       px(-16, -74, 32, 20, '#b91c1c');
       px(-14, -72, 28, 16, '#7f1d1d');
       px(-17, -75, 34, 3, '#f59e0b');
 
-      // Upright Layered Sanctum Robes & Dark Boots hovering together
       px(-10, -14, 8, 22, '#0f172a');
       px(2, -14, 8, 22, '#0f172a');
       px(-11, 4, 9, 6, '#1e293b');
       px(2, 4, 9, 6, '#1e293b');
 
-      // Long split indigo coat tails
       px(-16, -54, 32, 44, '#1e3a5f');
       px(-12, -52, 24, 42, '#172554');
-      px(-2, -32, 4, 24, '#0c152c'); // Coat center split
-      // Light-blue chest fold highlights
+      px(-2, -32, 4, 24, '#0c152c');
       px(-13, -52, 5, 22, '#2b5082');
       px(8, -52, 5, 22, '#2b5082');
 
-      // Ornate Multi-Strap Brown Leather Waist Belt & Hanging Sash
       px(-16, -34, 32, 10, '#451a03');
       px(-16, -32, 32, 2, '#92400e');
       px(-16, -28, 32, 2, '#b45309');
       px(-4, -35, 8, 12, '#78350f');
-      px(7, -24, 6, 20, '#3b1c0a'); // Hanging braided sash
+      px(7, -24, 6, 20, '#3b1c0a');
 
-      // Main Arms CROSSED OVER CHEST in Image 3 mystic finger seal!
       px(-18, -50, 26, 8, '#1e3a5f');
       px(-8, -46, 26, 8, '#264978');
-      px(-10, -52, 7, 7, '#f5d0bc'); // Left hand seal raised
-      px(4, -52, 7, 7, '#f5d0bc');   // Right hand seal raised
+      px(-10, -52, 7, 7, '#f5d0bc');
+      px(4, -52, 7, 7, '#f5d0bc');
 
-      // Glowing Golden Eye of Agamotto & Emerald Time Stone at chest center
       px(-5, -55, 10, 8, '#d97706');
       px(-3, -53, 6, 4, '#10b981');
       px(-1, -52, 2, 2, '#d1fae5');
 
-      // Defined Face & Hair
       drawStrangeFaceAndHead(-74);
 
       ctx.restore();
 
-      // Label above Big Pose
       ctx.fillStyle = '#fde047';
       ctx.font = 'bold 10px Silkscreen, monospace';
       ctx.textAlign = 'center';
@@ -498,12 +673,9 @@ window.Level2Renderer = (() => {
       return;
     }
 
-    // ------------------------------------------------------------------------
-    // POSE 1: FLOATING CROSS-LEGGED LOTUS LEVITATION (Image 2!) & SURRENDER
-    // ------------------------------------------------------------------------
+    // POSE 1: FLOATING CROSS-LEGGED LOTUS LEVITATION & SURRENDER
     const sy = baseY - (strange.pose === 'surrender' ? 6 : 24) + hover;
 
-    // Swirling Emerald-Green Time Stone Glow Aura around floating Strange (Image 2!)
     if (!strange.stoneYielded) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -515,61 +687,51 @@ window.Level2Renderer = (() => {
       ctx.fillRect(sx - 72, sy - 116, 144, 144);
       ctx.restore();
 
-      // Subtle rotating emerald time ring behind hands
       drawEldritchMandala(sx, sy - 44, 34, tick * 1.1, 'rgba(16, 185, 129, 0.65)', 'rgba(167, 243, 208, 0.7)');
     }
 
     ctx.save();
     ctx.translate(sx, sy);
 
-    // Billowing Crimson Cloak of Levitation streaming out behind Strange to the right (Image 2!)
     const billow = Math.round(Math.sin(tick * 0.08) * 5);
     px(-10, -58, 44 + billow, 24, '#991b1b');
     px(16, -54 + billow * 0.3, 36 + billow, 20, '#b91c1c');
     px(38, -50 + billow * 0.5, 22, 14, '#7f1d1d');
-    px(-10, -58, 44 + billow, 3, '#f59e0b'); // Gold cloak trim
+    px(-10, -58, 44 + billow, 3, '#f59e0b');
 
-    // High Sculpted Crimson Collar
     px(-15, -72, 30, 20, '#b91c1c');
     px(-13, -70, 26, 16, '#7f1d1d');
     px(-16, -73, 32, 3, '#f59e0b');
 
-    // Cross-Legged Floating Lotus Pose (or standing gently on surrender)
     if (strange.pose === 'surrender') {
       px(-11, -18, 9, 24, '#0f172a');
       px(2, -18, 9, 24, '#0f172a');
       px(-15, -52, 30, 38, '#1e3a5f');
       px(-11, -50, 22, 34, '#172554');
       px(-15, -30, 30, 8, '#451a03');
-      // Extended left hand yielding the Time Stone
       px(-28, -46, 16, 7, '#1e3a5f');
       px(-34, -47, 7, 7, '#f5d0bc');
     } else {
-      // Torso in Sanctum Tunic
       px(-15, -54, 30, 30, '#1e3a5f');
       px(-11, -52, 22, 26, '#172554');
       px(-15, -34, 30, 8, '#451a03');
       px(-15, -32, 30, 2, '#b45309');
 
-      // Folded Cross-Legged Knees & Tucked Dark Boots (exact Image 2 silhouette!)
       px(-22, -26, 44, 15, '#0f172a');
-      px(-24, -22, 16, 12, '#1e293b'); // Left bent knee
-      px(8, -22, 16, 12, '#1e293b');   // Right bent knee
-      px(-12, -14, 24, 9, '#090d16');  // Crossed ankles/boots tucked underneath
-      px(-18, -26, 36, 4, '#1e3a5f');  // Draped robe lap
+      px(-24, -22, 16, 12, '#1e293b');
+      px(8, -22, 16, 12, '#1e293b');
+      px(-12, -14, 24, 9, '#090d16');
+      px(-18, -26, 36, 4, '#1e3a5f');
 
-      // Raised Hands on Both Sides casting green Time Stone meditation mudras (Image 2!)
       const handBob = Math.round(Math.sin(tick * 0.1) * 2);
       px(-27, -46 + handBob, 14, 7, '#1e3a5f');
       px(-32, -52 + handBob, 7, 9, '#f5d0bc');
       px(13, -46 - handBob, 14, 7, '#1e3a5f');
       px(25, -52 - handBob, 7, 9, '#f5d0bc');
-      // Glowing emerald sparks at fingertips
       px(-33, -55 + handBob, 5, 5, '#34d399');
       px(28, -55 - handBob, 5, 5, '#34d399');
     }
 
-    // Glowing Eye of Agamotto Medallion on Chest (Time Stone!)
     px(-6, -50, 12, 9, '#d97706');
     if (!strange.stoneYielded) {
       const tp = Math.round(Math.sin(tick * 0.18) * 2);
@@ -579,12 +741,10 @@ window.Level2Renderer = (() => {
       px(-3, -48, 6, 5, '#1e293b');
     }
 
-    // Defined Face & Silver-Streaked Hair
     drawStrangeFaceAndHead(-72);
 
     ctx.restore();
 
-    // Label above floating Strange
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 10px Silkscreen, monospace';
     ctx.textAlign = 'center';
@@ -598,7 +758,7 @@ window.Level2Renderer = (() => {
 
   /**
    * --------------------------------------------------------------------------
-   * C. HIGH-DETAIL DEFINED THANOS (Sculpted Titan + Detailed 4-Stone Gauntlet)
+   * C. HIGH-DETAIL DEFINED THANOS (Shared design across Level 1 & Level 2!)
    * --------------------------------------------------------------------------
    */
   function drawDetailedThanos(thanos, stones, camX, tick, pose = 'idle', warpAlpha = 1) {
@@ -612,27 +772,21 @@ window.Level2Renderer = (() => {
     ctx.translate(sx, sy);
     ctx.scale(thanos.facing, 1);
 
-    // Ground shadow
     px(-28, -5, 56, 7, 'rgba(28, 12, 8, 0.65)');
 
-    // KNOCKED DOWN POSE (When defeated by Strange's Big Bazooka Blast without the Aether!)
     if (pose === 'knockedDown') {
-      // Kneeling/blasted back on Titan's dust with smoke rising
       px(-24, -18, 22, 16, '#1e293b');
       px(-26, -7, 24, 7, '#b45309');
       px(2, -14, 18, 14, '#1e293b');
       px(4, -6, 16, 6, '#d9b36c');
-      // Leaning forward armored torso
       px(-18, -46, 36, 30, '#1e293b');
       px(-20, -46, 40, 10, '#d9b36c');
       px(-14, -36, 28, 14, '#334155');
       px(-12, -26, 24, 6, '#b45309');
-      // Gauntlet braced against the ground
       px(14, -26, 12, 22, '#9333ea');
       px(12, -12, 14, 12, '#f7d58b');
       px(15, -9, 3, 3, '#c084fc');
       px(20, -9, 3, 3, '#38bdf8');
-      // Bowed Titan head
       px(-8, -62, 22, 18, '#a855f7');
       px(-7, -50, 20, 6, '#7e22ce');
       px(-2, -56, 4, 2, '#fef08a');
@@ -641,30 +795,26 @@ window.Level2Renderer = (() => {
       return;
     }
 
-    // HEAVY ARMORED WARLORD BOOTS & GREAVES
+    // Armored Boots & Greaves
     px(-17, -26 + stride, 13, 26 - stride, '#1e293b');
     px(4, -26 - stride, 13, 26 + stride, '#1e293b');
-    // Armored shin highlights & gold knee guards
     px(-15, -24 + stride, 4, 14, '#334155');
     px(6, -24 - stride, 4, 14, '#334155');
     px(-18, -22 + stride, 15, 5, '#d9b36c');
     px(3, -22 - stride, 15, 5, '#d9b36c');
-    // Heavy gold-plated warlord boots
     px(-18, -9 + stride, 15, 9, '#b45309');
     px(-18, -9 + stride, 15, 3, '#f7d58b');
     px(3, -9 - stride, 15, 9, '#b45309');
     px(3, -9 - stride, 15, 3, '#f7d58b');
 
-    // SCULPTED TITAN ARMOR / INFINITY WAR SLEEVELESS VEST & GOLD PLATING
-    px(-20, -60, 40, 35, '#1e293b');     // Deep navy-slate chest armor
-    px(-16, -58, 32, 28, '#283655');     // Ribbed armored vest midtone
-    px(-22, -60, 44, 11, '#d9b36c');     // Broad golden collar & shoulder straps
-    px(-18, -58, 36, 3, '#fef3c7');      // Sunlit armor gleam
-    // Golden center chest filigree & V-trim
+    // Sculpted Titan Armor Vest & Gold Trim
+    px(-20, -60, 40, 35, '#1e293b');
+    px(-16, -58, 32, 28, '#283655');
+    px(-22, -60, 44, 11, '#d9b36c');
+    px(-18, -58, 36, 3, '#fef3c7');
     px(-12, -48, 24, 14, '#334155');
     px(-4, -50, 8, 18, '#d9b36c');
     px(-2, -48, 4, 14, '#f7d58b');
-    // Heavy segmented golden belt & tassets
     px(-20, -32, 40, 8, '#b45309');
     px(-18, -31, 36, 4, '#f7d58b');
     px(-7, -33, 14, 10, '#d97706');
@@ -672,13 +822,13 @@ window.Level2Renderer = (() => {
     px(-16, -25, 10, 7, '#1e293b');
     px(6, -25, 10, 7, '#1e293b');
 
-    // RIGHT MUSCULAR PURPLE ARM (Back arm)
+    // Muscular Back Arm
     px(-30, -56, 10, 28, '#9333ea');
-    px(-28, -55, 4, 24, '#c084fc'); // Sunlit bicep highlight
-    px(-31, -58, 12, 9, '#d9b36c'); // Gold shoulder pauldron
-    px(-30, -30, 10, 9, '#7e22ce'); // Clenched Titan fist
+    px(-28, -55, 4, 24, '#c084fc');
+    px(-31, -58, 12, 9, '#d9b36c');
+    px(-30, -30, 10, 9, '#7e22ce');
 
-    // LEFT ARM — ARTICULATED INFINITY GAUNTLET
+    // Articulated Infinity Gauntlet
     const raising = ['channelReality', 'claimTime', 'channelSpace'].includes(pose);
     if (raising) {
       px(19, -70, 11, 22, '#9333ea');
@@ -694,40 +844,35 @@ window.Level2Renderer = (() => {
       const pulse = Math.round(Math.sin(tick * 0.28) * 5);
       px(9 - pulse / 2, -94 - pulse / 2, 32 + pulse, 32 + pulse, auraMap[pose]);
 
-      // Individual glowing stones on raised gauntlet knuckles
-      px(19, -83, 3, 3, '#c084fc'); // Power
-      px(23, -83, 3, 3, '#38bdf8'); // Space
-      if (stones.reality) px(27, -83, 3, 3, '#ff3b5c'); // Reality
-      if (stones.time)    px(22, -77, 4, 4, '#10b981'); // Time (thumb/center)
+      px(19, -83, 3, 3, '#c084fc');
+      px(23, -83, 3, 3, '#38bdf8');
+      if (stones.reality) px(27, -83, 3, 3, '#ff3b5c');
+      if (stones.time)    px(22, -77, 4, 4, '#10b981');
     } else {
       px(20, -56, 10, 18, '#9333ea');
       px(22, -55, 4, 15, '#c084fc');
       px(19, -39, 13, 16, '#d9b36c');
       px(21, -37, 9, 12, '#f7d58b');
-      // Individual Infinity Stones on gauntlet
-      px(21, -34, 3, 3, '#c084fc'); // Power
-      px(25, -34, 3, 3, '#38bdf8'); // Space
-      if (stones.reality) px(28, -34, 3, 3, '#ff3b5c'); // Reality
-      if (stones.time)    px(23, -29, 3, 3, '#10b981'); // Time
+      px(21, -34, 3, 3, '#c084fc');
+      px(25, -34, 3, 3, '#38bdf8');
+      if (stones.reality) px(28, -34, 3, 3, '#ff3b5c');
+      if (stones.time)    px(23, -29, 3, 3, '#10b981');
     }
 
-    // SCULPTED TITAN HEAD, FURROWED BROW & CHIN RIDGES
+    // Sculpted Titan Head, Brow & 4 Chin Ridges
     px(-13, -84, 26, 23, '#a855f7');
-    px(-11, -83, 10, 10, '#c084fc'); // Sunlit skull highlight
+    px(-11, -83, 10, 10, '#c084fc');
     px(-13, -72, 26, 11, '#9333ea');
-    px(-12, -67, 24, 7, '#7e22ce');  // Jaw shadow
-    // 4 crisp vertical Titan chin ridges!
+    px(-12, -67, 24, 7, '#7e22ce');
     px(-8, -66, 2, 6, '#581c87');
     px(-3, -66, 2, 6, '#581c87');
     px(2, -66, 2, 6, '#581c87');
     px(7, -66, 2, 6, '#581c87');
-    // Furrowed brow & intense glowing eyes
     px(-11, -78, 22, 3, '#6b21a8');
     px(-8, -75, 5, 3, '#1e1b2e');
     px(3, -75, 5, 3, '#1e1b2e');
     px(-7, -75, 3, 2, '#fef08a');
     px(4, -75, 3, 2, '#fef08a');
-    // Grim mouth line
     px(-5, -68, 10, 2, '#581c87');
 
     ctx.restore();
@@ -735,7 +880,7 @@ window.Level2Renderer = (() => {
 
   /**
    * --------------------------------------------------------------------------
-   * D. EPIC LEVEL 2 VFX (Eldritch Bazooka Blast, Reality Shatter, Aether Echo, Warp)
+   * D. LEVEL 2 VFX
    * --------------------------------------------------------------------------
    */
   function drawEldritchBlast(fromX, fromY, toX, toY, progress, tick) {
@@ -748,7 +893,6 @@ window.Level2Renderer = (() => {
     ctx.globalAlpha = alpha;
     ctx.globalCompositeOperation = 'lighter';
 
-    // Outer blazing amber-orange Eldritch beam
     ctx.strokeStyle = '#ea580c';
     ctx.lineWidth = 24 + Math.sin(tick * 0.6) * 5;
     ctx.beginPath();
@@ -756,7 +900,6 @@ window.Level2Renderer = (() => {
     ctx.lineTo(curX, curY);
     ctx.stroke();
 
-    // Inner bright golden-white core
     ctx.strokeStyle = '#fef08a';
     ctx.lineWidth = 9;
     ctx.beginPath();
@@ -764,9 +907,7 @@ window.Level2Renderer = (() => {
     ctx.lineTo(curX, curY);
     ctx.stroke();
 
-    // Impact shockwave mandala at beam tip
     drawEldritchMandala(curX, curY, 34 + progress * 35, tick * 2, '#f97316', '#fef08a');
-
     ctx.restore();
   }
 
@@ -790,7 +931,6 @@ window.Level2Renderer = (() => {
     ctx.beginPath();
     ctx.arc(originX, originY, radius * 0.88, 0, Math.PI * 2);
     ctx.stroke();
-
     ctx.restore();
   }
 
@@ -847,11 +987,6 @@ window.Level2Renderer = (() => {
     });
   }
 
-  /**
-   * --------------------------------------------------------------------------
-   * E. MASTER LEVEL 2 SCENE COMPOSITOR
-   * --------------------------------------------------------------------------
-   */
   function renderScene({
     camX,
     tick,
@@ -874,39 +1009,30 @@ window.Level2Renderer = (() => {
     ctx.save();
     if (shakeX || shakeY) ctx.translate(shakeX, shakeY);
 
-    // 1. Dusty Golden-Amber Titan World & Megastructures
     drawTitanWorld(camX, tick);
-
-    // 2. Doctor Strange (Floating Lotus OR 12-Arm Big Pose OR Surrender)
     drawDetailedStrange(strange, camX, tick);
 
-    // 3. Space Stone Warp Portal (if warping out)
     if (warpProgress > 0) {
       drawSpaceWarpPortal(warpPortalX - camX, GROUND_Y - 52, warpProgress, tick);
     }
 
-    // 4. Detailed Thanos
     const warpAlpha = warpProgress > 0.35 ? Math.max(0, 1 - (warpProgress - 0.35) / 0.55) : 1;
     if (warpAlpha > 0.02) {
       drawDetailedThanos(thanos, stones, camX, tick, thanosPose, warpAlpha);
     }
 
-    // 5. Crimson Aether Rollback Echo Orb (when Strange defeats Thanos without Reality Stone)
     if (showAetherOrb) {
       drawAetherRollbackOrb(thanos.x + 56 - camX, GROUND_Y - 76, tick);
     }
 
-    // 6. Golden Eldritch Bazooka Blast Beam
     if (blastProgress > 0 && blastProgress < 1) {
       drawEldritchBlast(strange.x - 20 - camX, GROUND_Y - 96, thanos.x - camX, GROUND_Y - 48, blastProgress, tick);
     }
 
-    // 7. Crimson Reality Stone Illusion-Shatter Wave
     if (realityWaveProgress > 0 && realityWaveProgress < 1) {
       drawRealityShatterWave(thanos.x + 20 - camX, GROUND_Y - 76, realityWaveProgress);
     }
 
-    // 8. Dynamic Particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx;
@@ -924,13 +1050,11 @@ window.Level2Renderer = (() => {
 
     ctx.restore();
 
-    // 9. Green Time Stone Rewind Flash (on wrong Q1/Q2 penalty)
     if (rewindFlash > 0) {
       ctx.fillStyle = `rgba(16, 185, 129, ${rewindFlash * 0.35})`;
       ctx.fillRect(0, 0, viewW, VIEW_H);
     }
 
-    // 10. Peak Warp Cyan-White Flash
     if (warpProgress > 0.78) {
       const flash = Math.min(1, (warpProgress - 0.78) / 0.22);
       ctx.fillStyle = `rgba(186, 230, 253, ${flash * 0.85})`;

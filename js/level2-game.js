@@ -24,8 +24,6 @@
   // DOM References
   const canvas = document.getElementById('gameCanvas');
   const objectiveText = document.getElementById('objectiveText');
-  const timerPill = document.getElementById('timerPill');
-  const timerValue = document.getElementById('timerValue');
 
   const dialogueOverlay = document.getElementById('dialogueOverlay');
   const dialogueCard = document.getElementById('dialogueCard');
@@ -83,9 +81,6 @@
     victoryIndex: 0,
     strangeQIndex: 0,
     usedRollback: false,
-    timeLeft: DATA.TIME_LIMIT_SECONDS,
-    timerRunning: false,
-    lastTimerMs: 0,
     cameraX: 0,
     cameraTargetX: 0,
     thanosPose: 'idle',
@@ -121,7 +116,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // PARTICLES, TIMER & HUD HELPERS
+  // PARTICLES & HUD HELPERS
   // --------------------------------------------------------------------------
   function spawnBurst(worldX, worldY, colors, count = 28, speedScale = 1, gravity = 0.12) {
     const palette = Array.isArray(colors) ? colors : [colors];
@@ -139,24 +134,6 @@
         decay: 0.017 + Math.random() * 0.015,
         gravity
       });
-    }
-  }
-
-  function formatTime(sec) {
-    const clamped = Math.max(0, Math.ceil(sec));
-    const m = Math.floor(clamped / 60);
-    const s = clamped % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  }
-
-  function updateTimerDisplay() {
-    timerValue.textContent = formatTime(state.timeLeft);
-    if (state.timeLeft <= 20) {
-      timerPill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-pixel text-[10px] text-rose-200 shadow-lg timer-danger';
-    } else if (state.timeLeft <= 45) {
-      timerPill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-950/85 border border-amber-400/60 font-pixel text-[10px] text-amber-200 shadow-lg';
-    } else {
-      timerPill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-emerald-400/45 font-pixel text-[10px] text-emerald-300 shadow-lg';
     }
   }
 
@@ -200,8 +177,6 @@
     if (btnToggleSimReality) {
       btnToggleSimReality.textContent = state.stones.reality ? 'AETHER: HAVE' : 'AETHER: MISSING';
     }
-
-    updateTimerDisplay();
 
     const objectives = {
       INTRO_DIALOGUE: 'LEVEL 2: TITAN — CONFRONTATION WITH DOCTOR STRANGE',
@@ -292,7 +267,6 @@
   function startIntroDialogue() {
     state.phase = 'INTRO_DIALOGUE';
     state.introIndex = 0;
-    state.timerRunning = false;
     updateHUD();
     showCurrentIntroLine();
   }
@@ -302,8 +276,6 @@
     if (!entry) {
       hideDialogue();
       state.phase = 'EXPLORE_TITAN';
-      state.timerRunning = true;
-      state.lastTimerMs = performance.now();
       updateHUD();
       return;
     }
@@ -350,17 +322,18 @@
   }
 
   function handleStrangeAnswer(selectedIdx, q) {
+    const isCorrect = selectedIdx === q.correctIndex;
     const buttons = quizOptionsContainer.querySelectorAll('button');
     buttons.forEach((b, i) => {
       b.disabled = true;
-      if (i === q.correctIndex) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5';
-      } else if (i === selectedIdx) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
+      if (i === selectedIdx) {
+        b.className = isCorrect
+          ? 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5'
+          : 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
       }
     });
 
-    if (selectedIdx === q.correctIndex) {
+    if (isCorrect) {
       AUDIO.correct();
       state.strangeQIndex++;
       quizFeedbackText.textContent = q.onCorrectFeedback;
@@ -380,13 +353,10 @@
         };
       }
     } else {
-      // Wrong answer: green Time Stone flash + -8s penalty + retry question!
       AUDIO.timeRewind();
       state.rewindFlash = 1;
-      state.timeLeft = Math.max(1, state.timeLeft - 8);
-      updateTimerDisplay();
       quizFeedbackText.textContent = q.onWrongFeedback;
-      quizActionBtn.textContent = 'RETRY QUESTION (-8s)';
+      quizActionBtn.textContent = 'RETRY QUESTION';
       quizActionBtn.classList.remove('hidden');
       quizActionBtn.onclick = () => {
         AUDIO.dialogueAdvance();
@@ -487,17 +457,18 @@
   }
 
   function handleRollbackAnswer(selectedIdx, q) {
+    const isCorrect = selectedIdx === q.correctIndex;
     const buttons = quizOptionsContainer.querySelectorAll('button');
     buttons.forEach((b, i) => {
       b.disabled = true;
-      if (i === q.correctIndex) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5';
-      } else if (i === selectedIdx) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
+      if (i === selectedIdx) {
+        b.className = isCorrect
+          ? 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5'
+          : 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
       }
     });
 
-    if (selectedIdx === q.correctIndex) {
+    if (isCorrect) {
       state.stones.reality = true;
       state.showAetherOrb = false;
       state.thanosPose = 'idle';
@@ -513,9 +484,7 @@
       };
     } else {
       AUDIO.wrong();
-      state.timeLeft = Math.max(1, state.timeLeft - 6);
-      updateTimerDisplay();
-      quizFeedbackText.textContent = 'Wrong! Re-read the clue: "the hoarder of Knowhere" (-6s). Try again!';
+      quizFeedbackText.textContent = 'Wrong! Re-read the clue carefully and try again!';
       quizActionBtn.textContent = 'TRY AGAIN';
       quizActionBtn.classList.remove('hidden');
       quizActionBtn.onclick = () => {
@@ -575,19 +544,19 @@
   }
 
   function handleBazookaAnswer(selectedIdx, q) {
+    const isCorrect = selectedIdx === q.correctIndex;
     const buttons = quizOptionsContainer.querySelectorAll('button');
     buttons.forEach((b, i) => {
       b.disabled = true;
-      if (i === q.correctIndex) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5';
-      } else if (i === selectedIdx) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
+      if (i === selectedIdx) {
+        b.className = isCorrect
+          ? 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5'
+          : 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
       }
     });
 
-    if (selectedIdx === q.correctIndex) {
+    if (isCorrect) {
       AUDIO.correct();
-      state.timerRunning = false;
       quizFeedbackText.textContent = q.onCorrectFeedback;
       quizActionBtn.textContent = 'CONFRONT STRANGE →';
       quizActionBtn.classList.remove('hidden');
@@ -598,10 +567,8 @@
     } else {
       AUDIO.timeRewind();
       state.rewindFlash = 1;
-      state.timeLeft = Math.max(1, state.timeLeft - 10);
-      updateTimerDisplay();
       quizFeedbackText.textContent = q.onWrongFeedback;
-      quizActionBtn.textContent = 'RETRY FINAL QUESTION (-10s)';
+      quizActionBtn.textContent = 'RETRY FINAL QUESTION';
       quizActionBtn.classList.remove('hidden');
       quizActionBtn.onclick = () => {
         AUDIO.dialogueAdvance();
@@ -654,43 +621,20 @@
     updateHUD();
   }
 
-  function triggerTimeUp() {
-    state.phase = 'TIME_UP';
-    state.timerRunning = false;
-    quizModal.classList.add('hidden');
-    hideDialogue();
-    realityActionBanner.classList.add('hidden');
-    AUDIO.wrong();
-    updateHUD();
-
-    endBadge.className = 'inline-block px-2.5 py-1 rounded bg-rose-500/25 border border-rose-400/70 font-pixel text-[10px] text-rose-300 mb-3';
-    endBadge.textContent = 'TIME LOOP ACTIVATED • 00:00';
-    endTitle.textContent = 'TIME\'S UP!';
-    endSummaryText.textContent = 'Doctor Strange trapped you inside an endless Time Loop before you could claim the Time Stone. Retry Titan and beat the clock!';
-    endStoneSummary.innerHTML = `
-      <div class="flex justify-between text-rose-300"><span>&bull; TIME REMAINING:</span><span>00:00</span></div>
-      <div class="flex justify-between text-purple-300"><span>&bull; POWER &amp; SPACE:</span><span>EQUIPPED</span></div>
-      <div class="flex justify-between ${state.stones.reality ? 'text-rose-300' : 'text-white/45'}"><span>&bull; REALITY STONE:</span><span>${state.stones.reality ? 'ACQUIRED' : 'MISSING'}</span></div>
-      <div class="flex justify-between text-white/45"><span>&bull; TIME STONE:</span><span>NOT CLAIMED</span></div>
-    `;
-    endOverlay.classList.remove('hidden');
-  }
-
   function completeLevel2() {
     state.phase = 'LEVEL2_COMPLETE';
     updateHUD();
 
     QUEST.completeStage2({
       stones: state.stones,
-      usedRollback: state.usedRollback,
-      timeRemaining: Math.ceil(state.timeLeft)
+      usedRollback: state.usedRollback
     });
 
     endBadge.className = 'inline-block px-2.5 py-1 rounded bg-emerald-500/25 border border-emerald-400/70 font-pixel text-[10px] text-emerald-300 mb-3';
-    endBadge.textContent = `LEVEL 2 COMPLETE • TITAN CONQUERED (${formatTime(state.timeLeft)} LEFT)`;
+    endBadge.textContent = 'LEVEL 2 COMPLETE • TITAN CONQUERED';
     endTitle.textContent = 'TIME STONE CLAIMED!';
     endSummaryText.textContent = state.usedRollback
-      ? 'Strange overwhelmed you at first without the Aether — but you solved the Reality Stone rollback clue, shattered his Images of Ikonn, and conquered his final trial with time to spare!'
+      ? 'Strange overwhelmed you at first without the Aether — but you solved the Reality Stone rollback clue, shattered his Images of Ikonn, and conquered his final trial!'
       : 'Carrying the Reality Stone from Level 1, you shattered Doctor Strange\'s Images of Ikonn and conquered every mystic trial on Titan!';
 
     endStoneSummary.innerHTML = `
@@ -707,26 +651,7 @@
   // UPDATE & RENDER LOOP
   // --------------------------------------------------------------------------
   function update() {
-    const now = performance.now();
     const marker = ARUCO.detect();
-
-    // Countdown Timer Logic
-    if (state.timerRunning) {
-      const dt = (now - state.lastTimerMs) / 1000;
-      state.lastTimerMs = now;
-      if (dt > 0 && dt < 1.5) {
-        state.timeLeft -= dt;
-        if (tick % 10 === 0) updateTimerDisplay();
-        if (state.timeLeft <= 0) {
-          state.timeLeft = 0;
-          updateTimerDisplay();
-          triggerTimeUp();
-          return;
-        }
-      }
-    } else {
-      state.lastTimerMs = now;
-    }
 
     // ArUco Marker Actions
     if (marker) {
@@ -904,8 +829,6 @@
     state.victoryIndex = 0;
     state.strangeQIndex = 0;
     state.usedRollback = false;
-    state.timeLeft = DATA.TIME_LIMIT_SECONDS;
-    state.timerRunning = false;
     state.cameraX = 0;
     state.cameraTargetX = 0;
     state.thanosPose = 'idle';

@@ -306,17 +306,16 @@
   }
 
   function handleLokiAnswer(selectedIdx, q) {
+    const isCorrect = selectedIdx === q.correctIndex;
     const buttons = quizOptionsContainer.querySelectorAll('button');
     buttons.forEach((b, i) => {
       b.disabled = true;
-      if (i === q.correctIndex) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5';
-      } else if (i === selectedIdx) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
+      if (i === selectedIdx) {
+        b.className = isCorrect
+          ? 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5'
+          : 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
       }
     });
-
-    const isCorrect = selectedIdx === q.correctIndex;
     if (isCorrect) {
       AUDIO.correct();
       state.lokiQIndex++;
@@ -500,17 +499,16 @@
   }
 
   function handleAetherAnswer(selectedIdx, q) {
+    const isCorrect = selectedIdx === q.correctIndex;
     const buttons = quizOptionsContainer.querySelectorAll('button');
     buttons.forEach((b, i) => {
       b.disabled = true;
-      if (i === q.correctIndex) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5';
-      } else if (i === selectedIdx) {
-        b.className = 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
+      if (i === selectedIdx) {
+        b.className = isCorrect
+          ? 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5'
+          : 'w-full text-left px-3.5 py-2.5 rounded-lg bg-rose-500/25 border border-rose-400 font-pixel text-xs text-rose-200 flex items-center gap-2.5';
       }
     });
-
-    const isCorrect = selectedIdx === q.correctIndex;
     state.aetherCorrect = isCorrect;
     state.aetherClaimed = true;
     const ax = getVoidAetherX();

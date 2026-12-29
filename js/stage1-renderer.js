@@ -745,88 +745,113 @@ window.Stage1Renderer = (() => {
     const sx = Math.round(thanos.x - camX);
     const sy = Math.round(thanos.y);
     const isMoving = Math.abs(thanos.vx) > 0.25 && pose === 'idle';
-    const stride = isMoving ? Math.round(Math.sin(tick * 0.25) * 4) : 0;
+    const stride = isMoving ? Math.round(Math.sin(tick * 0.25) * 5) : 0;
 
     ctx.save();
     ctx.globalAlpha = warpAlpha;
     ctx.translate(sx, sy);
     ctx.scale(thanos.facing, 1);
 
-    px(-22, -4, 44, 6, 'rgba(3, 4, 8, 0.72)');
+    // Ground shadow
+    px(-28, -5, 56, 7, 'rgba(3, 4, 8, 0.74)');
 
-    // Boots & Greaves
-    px(-14, -20 + stride, 11, 20 - stride, '#1e293b');
-    px(3, -20 - stride, 11, 20 + stride, '#1e293b');
-    px(-15, -7 + stride, 12, 7, '#d9b36c');
-    px(3, -7 - stride, 12, 7, '#d9b36c');
-    px(-14, -14 + stride, 10, 3, '#b45309');
-    px(4, -14 - stride, 10, 3, '#b45309');
+    // HEAVY ARMORED WARLORD BOOTS & GREAVES (Matches Level 2 high-detail Thanos!)
+    px(-17, -26 + stride, 13, 26 - stride, '#1e293b');
+    px(4, -26 - stride, 13, 26 + stride, '#1e293b');
+    px(-15, -24 + stride, 4, 14, '#334155');
+    px(6, -24 - stride, 4, 14, '#334155');
+    px(-18, -22 + stride, 15, 5, '#d9b36c');
+    px(3, -22 - stride, 15, 5, '#d9b36c');
+    px(-18, -9 + stride, 15, 9, '#b45309');
+    px(-18, -9 + stride, 15, 3, '#f7d58b');
+    px(3, -9 - stride, 15, 9, '#b45309');
+    px(3, -9 - stride, 15, 3, '#f7d58b');
 
-    // Heavy Midnight-Blue & Gold Titan Cuirass
-    px(-17, -50, 34, 31, '#1e3a8a');
-    px(-20, -50, 40, 12, '#d9b36c');
-    px(-13, -38, 26, 15, '#f7d58b');
-    px(-9, -23, 18, 6, '#b45309');
-    px(-14, -46, 28, 3, '#fef3c7');
+    // SCULPTED TITAN ARMOR VEST & GOLD TRIM
+    px(-20, -60, 40, 35, '#1e293b');
+    px(-16, -58, 32, 28, '#283655');
+    px(-22, -60, 44, 11, '#d9b36c');
+    px(-18, -58, 36, 3, '#fef3c7');
+    px(-12, -48, 24, 14, '#334155');
+    px(-4, -50, 8, 18, '#d9b36c');
+    px(-2, -48, 4, 14, '#f7d58b');
+    px(-20, -32, 40, 8, '#b45309');
+    px(-18, -31, 36, 4, '#f7d58b');
+    px(-7, -33, 14, 10, '#d97706');
+    px(-4, -31, 8, 6, '#fef3c7');
+    px(-16, -25, 10, 7, '#1e293b');
+    px(6, -25, 10, 7, '#1e293b');
 
-    // Back Arm (Right arm normally; when choking Loki, back arm holds the Infinity Gauntlet low while front arm lifts Loki!)
     if (pose === 'choking') {
-      // Back arm resting down with golden Infinity Gauntlet & Power Stone glowing
-      px(-24, -47, 8, 17, '#9333ea');
-      px(-25, -49, 10, 8, '#d9b36c');
-      px(-25, -31, 11, 13, '#f7d58b');
-      px(-22, -27, 3, 3, '#c084fc');
+      // Back arm holding the golden Infinity Gauntlet low with Power Stone glowing
+      px(-30, -56, 10, 18, '#9333ea');
+      px(-28, -55, 4, 15, '#c084fc');
+      px(-31, -58, 12, 9, '#d9b36c');
+      px(-31, -39, 13, 16, '#d9b36c');
+      px(-29, -37, 9, 12, '#f7d58b');
+      px(-26, -33, 3, 3, '#c084fc');
 
-      // MASSIVE EXTENDED CHOKING ARM reaching forward & upward to grip Loki's neck!
+      // Massive muscular front arm reaching forward & upward gripping Loki's neck!
       const gripY = Math.round(-50 - chokeLift);
-      px(14, -49, 12, 9, '#d9b36c'); // Front pauldron lifted
-      // Angled muscular Titan arm from shoulder (16, -45) up to Loki's throat (38, gripY)
+      px(17, -58, 13, 10, '#d9b36c');
       const steps = 6;
       for (let i = 0; i <= steps; i++) {
-        const ax = 15 + (i / steps) * 22;
-        const ay = -46 + (i / steps) * (gripY - (-46));
-        px(ax, ay, 10, 9, '#9333ea');
+        const ax = 18 + (i / steps) * 20;
+        const ay = -54 + (i / steps) * (gripY - (-54));
+        px(ax, ay, 11, 10, '#9333ea');
+        px(ax + 1, ay + 1, 9, 3, '#c084fc');
       }
-      // Thanos's massive purple fist wrapped firmly around Loki's neck!
-      px(34, gripY - 2, 11, 10, '#7e22ce');
-      px(35, gripY - 1, 9, 8, '#a855f7');
+      px(34, gripY - 2, 12, 11, '#7e22ce');
+      px(36, gripY - 1, 9, 8, '#a855f7');
     } else {
-      // Normal Back Arm
-      px(-24, -47, 8, 23, '#9333ea');
-      px(-25, -49, 10, 9, '#d9b36c');
+      // Muscular Back Arm
+      px(-30, -56, 10, 28, '#9333ea');
+      px(-28, -55, 4, 24, '#c084fc');
+      px(-31, -58, 12, 9, '#d9b36c');
+      px(-30, -30, 10, 9, '#7e22ce');
 
-      // Front Arm — INFINITY GAUNTLET
+      // Articulated Infinity Gauntlet
       const raisingGauntlet = pose === 'channelPower' || pose === 'channelSpace' || pose === 'lunge';
       if (raisingGauntlet) {
-        px(15, -58, 9, 18, '#9333ea');
-        px(14, -70, 12, 14, '#f7d58b');
+        px(19, -70, 11, 22, '#9333ea');
+        px(21, -69, 4, 18, '#c084fc');
+        px(17, -86, 15, 18, '#d9b36c');
+        px(19, -84, 11, 14, '#f7d58b');
         const auraCol = pose === 'channelSpace'
-          ? 'rgba(56, 189, 248, 0.46)'
-          : 'rgba(192, 132, 252, 0.48)';
-        const pulse = Math.round(Math.sin(tick * 0.28) * 4);
-        px(6 - pulse / 2, -78 - pulse / 2, 28 + pulse, 28 + pulse, auraCol);
-        px(16, -67, 3, 3, '#c084fc');
-        if (stones.space)   px(21, -67, 3, 3, '#38bdf8');
-        if (stones.reality) px(18, -62, 3, 3, '#fb7185');
+          ? 'rgba(56, 189, 248, 0.48)'
+          : 'rgba(192, 132, 252, 0.50)';
+        const pulse = Math.round(Math.sin(tick * 0.28) * 5);
+        px(9 - pulse / 2, -94 - pulse / 2, 32 + pulse, 32 + pulse, auraCol);
+        px(19, -83, 3, 3, '#c084fc');
+        if (stones.space)   px(23, -83, 3, 3, '#38bdf8');
+        if (stones.reality) px(27, -83, 3, 3, '#ff3b5c');
       } else {
-        px(16, -47, 8, 17, '#9333ea');
-        px(15, -31, 11, 13, '#f7d58b');
-        if (Math.sin(tick * 0.12) > 0) px(14, -32, 13, 15, 'rgba(192, 132, 252, 0.24)');
-        px(17, -28, 3, 3, '#c084fc');
-        if (stones.space)   px(22, -28, 3, 3, '#38bdf8');
-        if (stones.reality) px(19, -23, 3, 3, '#fb7185');
+        px(20, -56, 10, 18, '#9333ea');
+        px(22, -55, 4, 15, '#c084fc');
+        px(19, -39, 13, 16, '#d9b36c');
+        px(21, -37, 9, 12, '#f7d58b');
+        if (Math.sin(tick * 0.12) > 0) px(18, -40, 15, 18, 'rgba(192, 132, 252, 0.24)');
+        px(21, -34, 3, 3, '#c084fc');
+        if (stones.space)   px(25, -34, 3, 3, '#38bdf8');
+        if (stones.reality) px(28, -34, 3, 3, '#ff3b5c');
       }
     }
 
-    // Titan Head, Brow & Iconic Chin Ridges
-    px(-11, -69, 22, 19, '#a855f7');
-    px(-10, -56, 20, 6, '#7e22ce');
-    px(-6, -55, 2, 5, '#581c87');
-    px(-1, -55, 2, 5, '#581c87');
-    px(4, -55, 2, 5, '#581c87');
-    px(-12, -70, 24, 4, '#d9b36c');
-    px(-6, -63, 4, 2, '#fef08a');
-    px(3, -63, 4, 2, '#fef08a');
+    // SCULPTED TITAN HEAD, FURROWED BROW & 4 CHIN RIDGES
+    px(-13, -84, 26, 23, '#a855f7');
+    px(-11, -83, 10, 10, '#c084fc');
+    px(-13, -72, 26, 11, '#9333ea');
+    px(-12, -67, 24, 7, '#7e22ce');
+    px(-8, -66, 2, 6, '#581c87');
+    px(-3, -66, 2, 6, '#581c87');
+    px(2, -66, 2, 6, '#581c87');
+    px(7, -66, 2, 6, '#581c87');
+    px(-11, -78, 22, 3, '#6b21a8');
+    px(-8, -75, 5, 3, '#1e1b2e');
+    px(3, -75, 5, 3, '#1e1b2e');
+    px(-7, -75, 3, 2, '#fef08a');
+    px(4, -75, 3, 2, '#fef08a');
+    px(-5, -68, 10, 2, '#581c87');
 
     ctx.restore();
   }
