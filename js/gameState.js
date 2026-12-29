@@ -24,16 +24,21 @@
     stones: {
       power: true,    // Thanos starts Stage 1 with the Power Stone
       space: false,   // Earned in Stage 1 (Loki)
-      reality: false, // Bonus in Stage 1 (Aether Red Light) — needed for Stage 2 Doctor Strange!
-      soul: false,    // Stage 2 (Vormir — Gamora)
-      time: false,    // Stage 3 (Titan — Doctor Strange)
-      mind: false     // Stage 4 (Vision)
+      reality: false, // Bonus in Stage 1 (Aether Red Light) — required to shatter Strange's illusion on Titan!
+      time: false,    // Earned in Stage 2 (Titan — Doctor Strange)
+      soul: false,    // Stage 3 (Vormir — Gamora)
+      mind: false     // Stage 4 (Wakanda — Vision)
     },
     stage1: {
       lokiDefeated: false,
       aetherAnswered: false,
       aetherCorrect: false,
       realityRollbackClue: 'Not the ruler of Sakaar\'s arena — the hoarder of Knowhere.'
+    },
+    stage2: {
+      strangeDefeated: false,
+      usedRollback: false,
+      timeRemaining: null
     },
     updatedAt: null
   };
@@ -120,7 +125,59 @@
       const fromQuery = params.get('next');
       if (fromQuery) return fromQuery;
     } catch (_) {}
-    return api.nextStageUrl || null;
+    return api.nextStageUrl || 'level2.html';
+  }
+
+  function completeStage2({ stones, usedRollback = false, timeRemaining = 0 }) {
+    const current = loadState();
+    const completed = Array.from(new Set([...(current.completedStages || []), 1, 2]));
+    const payload = saveState({
+      ...current,
+      currentStage: 3,
+      completedStages: completed,
+      stones: {
+        ...current.stones,
+        power: Boolean(stones.power),
+        space: Boolean(stones.space),
+        reality: Boolean(stones.reality),
+        time: Boolean(stones.time)
+      },
+      stage2: {
+        strangeDefeated: true,
+        usedRollback: Boolean(usedRollback),
+        timeRemaining
+      }
+    });
+
+    const params = new URLSearchParams({
+      from: 'stage2',
+      nextStage: '3',
+      power: payload.stones.power ? '1' : '0',
+      space: payload.stones.space ? '1' : '0',
+      reality: payload.stones.reality ? '1' : '0',
+      time: payload.stones.time ? '1' : '0'
+    });
+
+    const handoff = {
+      ...payload,
+      handoffQuery: `?${params.toString()}`,
+      nextStageUrl: null
+    };
+
+    try {
+      if (global.history && global.history.replaceState) {
+        global.history.replaceState(null, '', `${global.location.pathname}?${params.toString()}`);
+      }
+    } catch (_) {}
+
+    if (typeof api.onStageComplete === 'function') {
+      try { api.onStageComplete(handoff); } catch (_) {}
+    }
+    try {
+      global.dispatchEvent(new CustomEvent('infinityQuest:stageComplete', { detail: handoff }));
+    } catch (_) {}
+
+    return handoff;
   }
 
   function completeStage1({ stones, aetherCorrect }) {
@@ -188,7 +245,8 @@
     saveState,
     buildHandoffQuery,
     buildNextStageUrl,
-    completeStage1
+    completeStage1,
+    completeStage2
   };
 
   global.InfinityQuest = api;

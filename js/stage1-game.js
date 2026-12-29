@@ -177,9 +177,9 @@
       BLACK_SPACE: 'BLACK SPACE VOID — APPROACH THE RED LIGHT (AETHER)',
       AETHER_INTRO: 'THE AETHER — LISTEN TO THE CRIMSON LIGHT',
       AETHER_QUIZ: 'AETHER BONUS — ANSWER THE TRICK QUESTION FOR THE REALITY STONE',
-      AETHER_OUTCOME: 'SPACE STONE READY — PREPARE TO WARP TO VORMIR',
-      WARPING: 'WARPING THROUGH SPACE TO VORMIR...',
-      STAGE_COMPLETE: 'THE FIRST CONQUER COMPLETE — ARRIVING AT VORMIR'
+      AETHER_OUTCOME: 'SPACE STONE READY — PREPARE TO WARP TO TITAN',
+      WARPING: 'WARPING THROUGH SPACE TO TITAN...',
+      STAGE_COMPLETE: 'THE FIRST CONQUER COMPLETE — ARRIVING AT TITAN'
     };
     objectiveText.textContent = objectives[state.phase] || 'THE FIRST CONQUER';
   }
@@ -567,8 +567,8 @@
     });
 
     endSummaryText.textContent = state.stones.reality
-      ? 'You conquered Loki\'s trial for the Space Stone, burned the wreckage to ash with the Power Stone, AND outsmarted the Aether to claim the bonus Reality Stone before warping to Vormir!'
-      : 'You conquered Loki\'s trial for the Space Stone and burned the wreckage to ash with the Power Stone! You missed the Aether\'s trick, so you warp into Vormir without the Reality Stone.';
+      ? 'You conquered Loki\'s trial for the Space Stone, burned the wreckage to ash with the Power Stone, AND outsmarted the Aether to claim the bonus Reality Stone before warping to Titan!'
+      : 'You conquered Loki\'s trial for the Space Stone and burned the wreckage to ash with the Power Stone! You missed the Aether\'s trick, so you warp into Titan without the Reality Stone.';
 
     endStoneSummary.innerHTML = `
       <div class="flex justify-between text-purple-300"><span>&bull; POWER STONE:</span><span>EQUIPPED (START)</span></div>

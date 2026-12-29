@@ -7,13 +7,13 @@ A 2D pixel-art, **OpenCV ArUco** (`cv2.aruco`, `DICT_4X4_50`) controlled MCU adv
 - **Detection and identification using OpenCV**: [server.py](server.py) runs OpenCV's `cv2.aruco.ArucoDetector` (with OpenCV 4.5–5.x compatibility) on live webcam frames via `POST /api/detect-aruco`, returning subpixel corners and marker IDs.
 - **Interactive environment**: Full playable 2D game (*The First Conquer*) driven live by physical ArUco cards via webcam (with keyboard fallback).
 
-## Game Overview (4 Windows)
-1. **Stage 1 — The First Conquer (`level-1`)**: Starts with the **Power Stone**. Confront **Loki**, answer 2 MCU questions to claim the **Space Stone**, burn away the wrecked ship into pitch-black space with purple Power Stone fire, encounter the **Red Light (Aether)** for a bonus trick question (**Reality Stone**), and warp to Vormir.
-2. **Stage 2 — Vormir**: Soul Stone trial with **Gamora**.
-3. **Stage 3 — Titan**: Confront **Doctor Strange** (requires the Reality Stone; if missed in Stage 1, triggers a rollback clue to unlock it).
+## Game Overview (Continuous Levels 1 & 2 Included on `level-2`)
+1. **Level 1 — The First Conquer (`index.html`)**: Starts with the **Power Stone**. Confront **Loki**, answer 2 MCU questions to claim the **Space Stone**, burn the wrecked ship into pitch-black space with purple Power Stone fire, encounter the **Red Light (Aether)** for the optional **Reality Stone**, and warp directly into Level 2.
+2. **Level 2 — Titan (`level2.html`)**: 90-second countdown against floating **Doctor Strange**. Answer 2 hard MCU mystic trials, then face Strange's **12-armed Images of Ikonn Big Pose**:
+   - **Without the Reality Stone**: Strange blasts and defeats Thanos, triggering the **Aether Rollback Clue** to reclaim the Reality Stone before shattering his illusions.
+   - **With the Reality Stone**: Shatter Strange's illusions and answer his hard **Big Bazooka Question** (*Crimson Bands of Cyttorak*) to claim the **Time Stone**.
+3. **Stage 3 — Vormir**: Soul Stone trial with **Gamora** (open-ended handoff ready).
 4. **Stage 4 — Wakanda**: Mind Stone trial with **Vision**.
-
-Current assignment includes Stage 1 only. It demonstrates the use of OpenCV ArUco markers for gameplay.
 
 ## Running Stage 1 (with OpenCV)
 1. Install Python dependencies (if not already installed):

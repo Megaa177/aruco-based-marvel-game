@@ -114,6 +114,25 @@ window.AudioEngine = (() => {
       playTone(180, 'sine', 0.75, 0.07, 980);
       setTimeout(() => playTone(360, 'triangle', 0.7, 0.06, 1480), 120);
       playNoise(0.95, 0.07, 2200);
+    },
+    ikonnPose() {
+      [330, 440, 554.37, 659.25, 880].forEach((n, idx) => {
+        setTimeout(() => playTone(n, 'sawtooth', 0.22, 0.045), idx * 55);
+      });
+    },
+    eldritchBlast() {
+      playTone(420, 'sawtooth', 0.45, 0.08, 85);
+      setTimeout(() => playTone(160, 'square', 0.35, 0.06, 55), 80);
+      playNoise(0.7, 0.11, 1400);
+    },
+    realityShatter() {
+      playTone(140, 'sawtooth', 0.5, 0.08, 620);
+      setTimeout(() => playTone(680, 'sine', 0.32, 0.07, 220), 120);
+      playNoise(0.55, 0.09, 2600);
+    },
+    timeRewind() {
+      playTone(620, 'sine', 0.25, 0.06, 260);
+      setTimeout(() => playTone(260, 'triangle', 0.25, 0.05, 520), 140);
     }
   };
 })();

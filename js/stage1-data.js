@@ -119,14 +119,14 @@ window.STAGE1_DATA = {
       speaker: 'THE AETHER',
       subtitle: 'REALITY STONE ACQUIRED (BONUS)',
       theme: 'aether',
-      text: '"Sharp eyes, Titan. Illusion cannot fool you — the Reality Stone bends to your will. Now warp forward... Vormir awaits."',
+      text: '"Sharp eyes, Titan. Illusion cannot fool you — the Reality Stone bends to your will. Now warp forward... Titan awaits."',
       cta: 'WARP TO STAGE 2 →'
     },
     wrong: {
       speaker: 'THE AETHER',
       subtitle: 'ILLUSION UNBROKEN — REALITY STONE MISSED',
       theme: 'aether',
-      text: '"Deceived — just as reality intended. I slip beyond your grasp for now. Go on to Vormir... you will learn soon enough what it costs to face what waits ahead without me."',
+      text: '"Deceived — just as reality intended. I slip beyond your grasp for now. Go on to Titan... you will learn soon enough what it costs to face a Sorcerer without me."',
       cta: 'WARP TO STAGE 2 →'
     }
   }
