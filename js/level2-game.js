@@ -20,10 +20,14 @@
 
   const GRAVITY = 0.62;
   const STRANGE_X = 1545;
+  const QTE_TARGET_CLICKS = 12;
+  const QTE_DURATION_MS = 5000;
 
   // DOM References
   const canvas = document.getElementById('gameCanvas');
   const objectiveText = document.getElementById('objectiveText');
+  const strikePill = document.getElementById('strikePill');
+  const strikeValue = document.getElementById('strikeValue');
 
   const dialogueOverlay = document.getElementById('dialogueOverlay');
   const dialogueCard = document.getElementById('dialogueCard');
@@ -35,6 +39,12 @@
   const dockIdleHint = document.getElementById('dockIdleHint');
   const realityActionBanner = document.getElementById('realityActionBanner');
   const btnShatterIllusion = document.getElementById('btnShatterIllusion');
+
+  const qteBanner = document.getElementById('qteBanner');
+  const qteCounterText = document.getElementById('qteCounterText');
+  const qteProgressBar = document.getElementById('qteProgressBar');
+  const qteTimerBar = document.getElementById('qteTimerBar');
+  const btnQteMash = document.getElementById('btnQteMash');
 
   const quizModal = document.getElementById('quizModal');
   const quizCard = document.getElementById('quizCard');
@@ -80,6 +90,11 @@
     introIndex: 0,
     victoryIndex: 0,
     strangeQIndex: 0,
+    wrongCount: 0,
+    correctCount: 0,
+    qteClicks: 0,
+    qteStartMs: 0,
+    qteSurvived: false,
     usedRollback: false,
     cameraX: 0,
     cameraTargetX: 0,
@@ -178,6 +193,13 @@
       btnToggleSimReality.textContent = state.stones.reality ? 'AETHER: HAVE' : 'AETHER: MISSING';
     }
 
+    if (strikeValue && strikePill) {
+      strikeValue.textContent = `${state.wrongCount} / 2`;
+      strikePill.className = state.wrongCount >= 2
+        ? 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-pixel text-[10px] text-rose-200 shadow-lg timer-danger'
+        : 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-amber-400/40 font-pixel text-[10px] text-amber-200 shadow-lg';
+    }
+
     const objectives = {
       INTRO_DIALOGUE: 'LEVEL 2: TITAN — CONFRONTATION WITH DOCTOR STRANGE',
       EXPLORE_TITAN: 'LEVEL 2: TITAN — WALK RIGHT TO FACE FLOATING DOCTOR STRANGE',
@@ -191,9 +213,12 @@
       SHATTERING_ILLUSION: 'REALITY STONE UNLEASHED — SHATTERING IMAGES OF IKONN!',
       SHATTER_DIALOGUE: 'ILLUSIONS SHATTERED — READY FOR THE FINAL BAZOOKA QUESTION!',
       BAZOOKA_QUESTION: 'FINAL BIG BAZOOKA QUESTION — CLAIM THE TIME STONE!',
+      ONESHOT_INTRO: '2+ WRONGS! DOCTOR STRANGE PREPARES A ONE-SHOT BLAST!',
+      QTE_ESCAPE: 'QUICK-TIME EVENT! MASH TO BREAK FREE FROM STRANGE\'S ONE-SHOT!',
+      QTE_SURVIVED_DIALOGUE: 'BROKE FREE! CLAIM THE TIME STONE!',
+      ONESHOT_FAILED: 'OBLITERATED BY DOCTOR STRANGE — START OVER!',
       VICTORY_DIALOGUE: 'DOCTOR STRANGE YIELDS — CLAIM THE TIME STONE!',
       WARPING: 'TIME STONE ACQUIRED — WARPING TOWARD STAGE 3: VORMIR...',
-      TIME_UP: 'TRAPPED IN STRANGE\'S TIME LOOP — TRY AGAIN!',
       LEVEL2_COMPLETE: 'LEVEL 2 COMPLETE — FOUR INFINITY STONES CLAIMED!'
     };
     objectiveText.textContent = objectives[state.phase] || 'LEVEL 2: TITAN';
@@ -250,13 +275,14 @@
 
     dockIdleHint.classList.add('hidden');
     realityActionBanner.classList.add('hidden');
+    qteBanner.classList.add('hidden');
     dialogueOverlay.classList.remove('hidden');
   }
 
   function hideDialogue() {
     dialogueOverlay.classList.add('hidden');
     activeDialogueHandler = null;
-    if (state.phase !== 'READY_SHATTER_ILLUSION') {
+    if (!['READY_SHATTER_ILLUSION', 'QTE_ESCAPE'].includes(state.phase)) {
       dockIdleHint.classList.remove('hidden');
     }
   }
@@ -335,32 +361,30 @@
 
     if (isCorrect) {
       AUDIO.correct();
-      state.strangeQIndex++;
-      quizFeedbackText.textContent = q.onCorrectFeedback;
-      quizActionBtn.classList.remove('hidden');
-
-      if (state.strangeQIndex < DATA.STRANGE_QUESTIONS.length) {
-        quizActionBtn.textContent = 'NEXT TRIAL →';
-        quizActionBtn.onclick = () => {
-          AUDIO.dialogueAdvance();
-          openStrangeQuestion();
-        };
-      } else {
-        quizActionBtn.textContent = 'FACE STRANGE\'S BIG POSE →';
-        quizActionBtn.onclick = () => {
-          quizModal.classList.add('hidden');
-          triggerIkonnBigPose();
-        };
-      }
+      state.correctCount++;
+      quizFeedbackText.textContent = `CORRECT! ${q.onCorrectFeedback}`;
     } else {
       AUDIO.timeRewind();
+      state.wrongCount++;
       state.rewindFlash = 1;
       quizFeedbackText.textContent = q.onWrongFeedback;
-      quizActionBtn.textContent = 'RETRY QUESTION';
-      quizActionBtn.classList.remove('hidden');
+    }
+
+    state.strangeQIndex++;
+    updateHUD();
+    quizActionBtn.classList.remove('hidden');
+
+    if (state.strangeQIndex < DATA.STRANGE_QUESTIONS.length) {
+      quizActionBtn.textContent = 'NEXT QUESTION →';
       quizActionBtn.onclick = () => {
         AUDIO.dialogueAdvance();
         openStrangeQuestion();
+      };
+    } else {
+      quizActionBtn.textContent = 'FACE STRANGE\'S BIG POSE →';
+      quizActionBtn.onclick = () => {
+        quizModal.classList.add('hidden');
+        triggerIkonnBigPose();
       };
     }
   }
@@ -557,24 +581,114 @@
 
     if (isCorrect) {
       AUDIO.correct();
-      quizFeedbackText.textContent = q.onCorrectFeedback;
-      quizActionBtn.textContent = 'CONFRONT STRANGE →';
-      quizActionBtn.classList.remove('hidden');
-      quizActionBtn.onclick = () => {
-        quizModal.classList.add('hidden');
-        startVictorySequence();
-      };
+      state.correctCount++;
+      quizFeedbackText.textContent = `CORRECT! ${q.onCorrectFeedback}`;
     } else {
-      AUDIO.timeRewind();
+      AUDIO.wrong();
+      state.wrongCount++;
       state.rewindFlash = 1;
       quizFeedbackText.textContent = q.onWrongFeedback;
-      quizActionBtn.textContent = 'RETRY FINAL QUESTION';
-      quizActionBtn.classList.remove('hidden');
-      quizActionBtn.onclick = () => {
-        AUDIO.dialogueAdvance();
-        openBazookaQuestion();
-      };
     }
+
+    updateHUD();
+    quizActionBtn.textContent = state.wrongCount >= 2 ? 'FACE STRANGE\'S WRATH →' : 'CONFRONT STRANGE →';
+    quizActionBtn.classList.remove('hidden');
+    quizActionBtn.onclick = () => {
+      quizModal.classList.add('hidden');
+      if (state.wrongCount >= 2) {
+        startOneShotQteIntro();
+      } else {
+        startVictorySequence();
+      }
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // 2+ WRONG ANSWERS -> STRANGE ONE-SHOT BLAST + MULTI-CLICK QTE TO BREAK FREE!
+  // --------------------------------------------------------------------------
+  function startOneShotQteIntro() {
+    state.phase = 'ONESHOT_INTRO';
+    strange.pose = 'ikonn';
+    state.cameraTargetX = clampCamera((thanos.x + strange.x) * 0.5 - R.getViewW() * 0.5);
+    state.shakeTimer = 16;
+    AUDIO.ikonnPose();
+    updateHUD();
+
+    showDialogue(DATA.ONESHOT_INTRO, () => {
+      hideDialogue();
+      startQteEscape();
+    });
+  }
+
+  function startQteEscape() {
+    state.phase = 'QTE_ESCAPE';
+    state.qteClicks = 0;
+    state.qteStartMs = performance.now();
+    strange.pose = 'blast';
+    state.blastProgress = 0.55; // Continuous beam pressing down on Thanos!
+    state.thanosPose = 'knockedDown';
+    state.shakeTimer = 30;
+    AUDIO.eldritchBlast();
+
+    qteCounterText.textContent = `0 / ${QTE_TARGET_CLICKS}`;
+    qteProgressBar.style.width = '0%';
+    qteTimerBar.style.width = '100%';
+    dockIdleHint.classList.add('hidden');
+    qteBanner.classList.remove('hidden');
+    updateHUD();
+  }
+
+  function handleQteMash() {
+    if (state.phase !== 'QTE_ESCAPE') return;
+    state.qteClicks++;
+    state.shakeTimer = 6;
+    AUDIO.step();
+    spawnBurst(thanos.x + 12, R.GROUND_Y - 46, ['#c084fc', '#a855f7', '#fef08a', '#ffffff'], 10, 1.2, 0.04);
+
+    const pct = Math.min(100, Math.round((state.qteClicks / QTE_TARGET_CLICKS) * 100));
+    qteCounterText.textContent = `${state.qteClicks} / ${QTE_TARGET_CLICKS}`;
+    qteProgressBar.style.width = `${pct}%`;
+
+    if (state.qteClicks >= QTE_TARGET_CLICKS) {
+      // BROKE FREE!! Power Stone shockwave blasts off Strange's one-shot!
+      state.qteSurvived = true;
+      qteBanner.classList.add('hidden');
+      state.blastProgress = 0;
+      state.thanosPose = 'channelReality';
+      state.shakeTimer = 24;
+      AUDIO.powerStoneBurn();
+      spawnBurst(thanos.x, R.GROUND_Y - 56, ['#c084fc', '#e879f9', '#7e22ce', '#ffffff'], 56, 1.8, 0.03);
+
+      state.phase = 'QTE_SURVIVED_DIALOGUE';
+      updateHUD();
+      showDialogue(DATA.QTE_SURVIVED, () => {
+        hideDialogue();
+        state.thanosPose = 'idle';
+        startVictorySequence();
+      });
+    }
+  }
+
+  function triggerOneShotFailed() {
+    state.phase = 'ONESHOT_FAILED';
+    qteBanner.classList.add('hidden');
+    state.blastProgress = 0;
+    state.thanosPose = 'knockedDown';
+    state.shakeTimer = 28;
+    AUDIO.eldritchBlast();
+    spawnBurst(thanos.x, R.GROUND_Y - 40, ['#f59e0b', '#ea580c', '#fef08a', '#ffffff'], 52, 1.7, 0.1);
+    updateHUD();
+
+    endBadge.className = 'inline-block px-2.5 py-1 rounded bg-rose-500/25 border border-rose-400/70 font-pixel text-[10px] text-rose-300 mb-3';
+    endBadge.textContent = 'ONE-SHOTTED BY DOCTOR STRANGE';
+    endTitle.textContent = 'DEFEATED!';
+    endSummaryText.textContent = `You missed ${state.wrongCount} questions and failed to break free from Strange's One-Shot Eldritch Blast (${state.qteClicks} / ${QTE_TARGET_CLICKS} mashes). Start Level 2 over!`;
+    endStoneSummary.innerHTML = `
+      <div class="flex justify-between text-rose-300"><span>&bull; TRIALS ANSWERED RIGHT:</span><span>${state.correctCount} / 3</span></div>
+      <div class="flex justify-between text-rose-300"><span>&bull; QTE ESCAPE:</span><span>FAILED (${state.qteClicks} / ${QTE_TARGET_CLICKS})</span></div>
+      <div class="flex justify-between text-white/45"><span>&bull; TIME STONE:</span><span>NOT CLAIMED</span></div>
+    `;
+    endOverlay.classList.remove('hidden');
   }
 
   function startVictorySequence() {
@@ -633,9 +747,11 @@
     endBadge.className = 'inline-block px-2.5 py-1 rounded bg-emerald-500/25 border border-emerald-400/70 font-pixel text-[10px] text-emerald-300 mb-3';
     endBadge.textContent = 'LEVEL 2 COMPLETE • TITAN CONQUERED';
     endTitle.textContent = 'TIME STONE CLAIMED!';
-    endSummaryText.textContent = state.usedRollback
-      ? 'Strange overwhelmed you at first without the Aether — but you solved the Reality Stone rollback clue, shattered his Images of Ikonn, and conquered his final trial!'
-      : 'Carrying the Reality Stone from Level 1, you shattered Doctor Strange\'s Images of Ikonn and conquered every mystic trial on Titan!';
+    endSummaryText.textContent = state.qteSurvived
+      ? 'You took 2+ wrong hits and got blasted by Strange\'s One-Shot — but you mashed through the QTE with raw Titan strength, broke free, and claimed the Time Stone!'
+      : state.usedRollback
+        ? 'Strange overwhelmed you at first without the Aether — but you solved the Reality Stone rollback clue, shattered his Images of Ikonn, and conquered his final trial!'
+        : 'Carrying the Reality Stone from Level 1, you shattered Doctor Strange\'s Images of Ikonn and conquered Titan!';
 
     endStoneSummary.innerHTML = `
       <div class="flex justify-between text-purple-300"><span>&bull; POWER STONE:</span><span>EQUIPPED</span></div>
@@ -666,7 +782,7 @@
           }
         }
       } else if (
-        ['INTRO_DIALOGUE', 'IKONN_POSE_INTRO', 'DEFEATED_DIALOGUE', 'AETHER_ROLLBACK_INTRO', 'SHATTER_DIALOGUE', 'VICTORY_DIALOGUE'].includes(state.phase)
+        ['INTRO_DIALOGUE', 'IKONN_POSE_INTRO', 'DEFEATED_DIALOGUE', 'AETHER_ROLLBACK_INTRO', 'SHATTER_DIALOGUE', 'ONESHOT_INTRO', 'QTE_SURVIVED_DIALOGUE', 'VICTORY_DIALOGUE'].includes(state.phase)
       ) {
         if (marker.id === 1 && !dialogueContinueBtn.disabled && ARUCO.canTriggerAction()) {
           dialogueContinueBtn.click();
@@ -674,6 +790,10 @@
       } else if (state.phase === 'READY_SHATTER_ILLUSION') {
         if (marker.id === 1 && ARUCO.canTriggerAction()) {
           triggerRealityShatter();
+        }
+      } else if (state.phase === 'QTE_ESCAPE') {
+        if (marker.id === 1 && tick % 8 === 0) {
+          handleQteMash();
         }
       }
     }
@@ -684,6 +804,22 @@
     // Smoothly fan out Strange's 12 arms in the Images of Ikonn pose
     if (strange.pose === 'ikonn' || strange.pose === 'blast') {
       strange.ikonnOpen += (1 - strange.ikonnOpen) * 0.1;
+    }
+
+    // Active Multi-Click QTE Escape Loop (Strange's One-Shot Beam pressing Thanos!)
+    if (state.phase === 'QTE_ESCAPE') {
+      const elapsed = performance.now() - state.qteStartMs;
+      const remainPct = Math.max(0, 100 * (1 - elapsed / QTE_DURATION_MS));
+      qteTimerBar.style.width = `${remainPct}%`;
+      // Oscillate beam intensity menacingly while active
+      state.blastProgress = 0.5 + Math.sin(tick * 0.35) * 0.14;
+      if (tick % 4 === 0) {
+        spawnBurst(thanos.x, R.GROUND_Y - 44, ['#f59e0b', '#fef08a', '#ea580c'], 3, 1.0, 0.08);
+      }
+      if (elapsed >= QTE_DURATION_MS) {
+        triggerOneShotFailed();
+      }
+      return;
     }
 
     // Animate Strange's Golden Eldritch Bazooka Blast defeating Thanos (without Aether)
@@ -739,7 +875,8 @@
     // Cinematic camera pan during dialogue/cutscene phases
     if ([
       'INTRO_DIALOGUE', 'IKONN_POSE_INTRO', 'DEFEATED_DIALOGUE',
-      'AETHER_ROLLBACK_INTRO', 'READY_SHATTER_ILLUSION', 'SHATTER_DIALOGUE', 'VICTORY_DIALOGUE'
+      'AETHER_ROLLBACK_INTRO', 'READY_SHATTER_ILLUSION', 'SHATTER_DIALOGUE',
+      'ONESHOT_INTRO', 'QTE_SURVIVED_DIALOGUE', 'VICTORY_DIALOGUE'
     ].includes(state.phase)) {
       state.cameraX += (state.cameraTargetX - state.cameraX) * 0.09;
       return;
@@ -828,6 +965,10 @@
     state.introIndex = 0;
     state.victoryIndex = 0;
     state.strangeQIndex = 0;
+    state.wrongCount = 0;
+    state.correctCount = 0;
+    state.qteClicks = 0;
+    state.qteSurvived = false;
     state.usedRollback = false;
     state.cameraX = 0;
     state.cameraTargetX = 0;
@@ -859,6 +1000,7 @@
 
     quizModal.classList.add('hidden');
     realityActionBanner.classList.add('hidden');
+    qteBanner.classList.add('hidden');
     endOverlay.classList.add('hidden');
 
     startIntroDialogue();
@@ -867,6 +1009,14 @@
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     keys[k] = true;
+
+    if (state.phase === 'QTE_ESCAPE') {
+      if ((k === ' ' || k === 'enter' || k === 'e') && !e.repeat) {
+        e.preventDefault();
+        handleQteMash();
+      }
+      return;
+    }
 
     if (['STRANGE_TRIAL', 'AETHER_ROLLBACK_QUIZ', 'BAZOOKA_QUESTION'].includes(state.phase)) {
       if (['1', '2', '3'].includes(k)) {
@@ -882,7 +1032,8 @@
 
     if ([
       'INTRO_DIALOGUE', 'IKONN_POSE_INTRO', 'DEFEATED_DIALOGUE',
-      'AETHER_ROLLBACK_INTRO', 'SHATTER_DIALOGUE', 'VICTORY_DIALOGUE'
+      'AETHER_ROLLBACK_INTRO', 'SHATTER_DIALOGUE', 'ONESHOT_INTRO',
+      'QTE_SURVIVED_DIALOGUE', 'VICTORY_DIALOGUE'
     ].includes(state.phase)) {
       if ((k === 'enter' || k === ' ') && !dialogueContinueBtn.disabled && !dialogueOverlay.classList.contains('hidden')) {
         e.preventDefault();
@@ -912,6 +1063,7 @@
   bindHold('btnTouchJump', ' ');
 
   btnShatterIllusion.addEventListener('click', triggerRealityShatter);
+  btnQteMash.addEventListener('click', handleQteMash);
   btnRestartLevel2.addEventListener('click', () => resetLevel2(false));
 
   document.getElementById('btnGearSettings').addEventListener('click', () => {

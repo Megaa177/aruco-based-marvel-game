@@ -52,8 +52,8 @@ window.LEVEL2_DATA = {
         'The Darkhold'
       ],
       correctIndex: 1,
-      onCorrectFeedback: '"Sharp memory, Titan. The Book of Cagliostro indeed — let us see if you survive the next."',
-      onWrongFeedback: '"Wrong! Focus, Titan — try again!"'
+      onCorrectFeedback: '"Sharp memory, Titan. The Book of Cagliostro — let us see if you survive the next."',
+      onWrongFeedback: '"Wrong! Strange\'s runes flare darkly (Strike +1). Onto the next trial!"'
     },
     {
       speaker: 'DOCTOR STRANGE — TRIAL 2 OF 3 (HARD)',
@@ -68,7 +68,7 @@ window.LEVEL2_DATA = {
       ],
       correctIndex: 0,
       onCorrectFeedback: '"177A Bleecker Street... you know more than I expected. Prepare for my true power!"',
-      onWrongFeedback: '"Wrong address! Try again, Titan!"'
+      onWrongFeedback: '"Wrong address! Another misstep (Strike +1) — now face my true power!"'
     }
   ],
 
@@ -131,7 +131,23 @@ window.LEVEL2_DATA = {
     ],
     correctIndex: 0,
     onCorrectFeedback: '"The Crimson Bands of Cyttorak... impossible. You truly saw through every spell."',
-    onWrongFeedback: '"Wrong entity! The mystic blast recoils — try again!"'
+    onWrongFeedback: '"Wrong entity! (Strike +1) — Strange channels the full fury of the mystic arts!"'
+  },
+
+  ONESHOT_INTRO: {
+    speaker: 'DOCTOR STRANGE',
+    subtitle: '2+ WRONG ANSWERS — ONE-SHOT ELDRITCH BLAST!',
+    theme: 'strange',
+    text: '"Too many mistakes, Titan! You failed my trials — now witness the full power of the Sorcerer Supreme! BREAK FREE IF YOU CAN!"',
+    cta: 'BRACE FOR IMPACT! →'
+  },
+
+  QTE_SURVIVED: {
+    speaker: 'THANOS',
+    subtitle: 'BROKE FREE WITH THE POWER STONE!',
+    theme: 'thanos',
+    text: '"You thought a spell could end a Titan?! I tore right through your blast — now hand over the Time Stone!"',
+    cta: 'CONFRONT STRANGE →'
   },
 
   VICTORY_DIALOGUES: [
@@ -140,7 +156,7 @@ window.LEVEL2_DATA = {
       subtitle: 'RELINQUISHING THE TIME STONE',
       theme: 'time',
       cameraTarget: 'strange',
-      text: '"Spare his life... and I will give you the Stone. There was no other way... take it."',
+      text: '"I looked into 14,000,605 futures... and there was no other way. Take it, Titan."',
       cta: 'CLAIM THE TIME STONE →',
       triggerStoneOnExit: true
     },
