@@ -33,9 +33,127 @@
 </head>
 <body class="w-full h-full bg-[#020306] font-sans antialiased overflow-hidden flex flex-col justify-between">
 
-  <!-- Hidden 1x1 YouTube Player Mount for Level 1 OST (Alan Silvestri - Infinity War) -->
+  <!-- Hidden 1x1 YouTube Player Mount (Start Screen: 9-qHDpwrsoI -> Level 1: a10dXUS3ch0) -->
   <div class="fixed bottom-0 left-0 w-[1px] h-[1px] opacity-0 pointer-events-none overflow-hidden" aria-hidden="true">
     <div id="ytMusicMount"></div>
+  </div>
+
+  <!-- START SCREEN OVERLAY (Smiling Thanos Portrait + "It's Been A Long, Long Time" Audio) -->
+  <div id="startScreenOverlay" class="fixed inset-0 z-50 bg-[#08050a] flex flex-col items-center justify-between overflow-hidden">
+    <!-- Full-Bleed Smiling Thanos Background -->
+    <img
+      src="assets/thanos_start.webp"
+      alt="Thanos"
+      class="absolute inset-0 w-full h-full object-cover object-top opacity-95 select-none pointer-events-none"
+    />
+    <!-- Subtle cinematic vignette keeping Thanos's grin front & center while making menu crisp -->
+    <div
+      class="absolute inset-0 pointer-events-none"
+      style="background: radial-gradient(ellipse at 50% 38%, rgba(0,0,0,0.05) 30%, rgba(4,3,8,0.82) 92%), linear-gradient(to top, rgba(4,3,8,0.96) 0%, rgba(4,3,8,0.58) 32%, rgba(4,3,8,0.0) 58%);"
+    ></div>
+
+    <!-- Top Bar on Start Screen: Audio Toggle -->
+    <div class="relative z-10 w-full px-5 pt-4 flex items-center justify-between">
+      <span class="px-2.5 py-1 rounded bg-black/60 border border-purple-400/50 font-pixel text-[10px] text-purple-200">
+        OPENCV ARUCO &bull; 4-LEVEL SAGA
+      </span>
+      <button
+        id="btnStartMusicToggle"
+        class="px-3 py-1.5 rounded-lg bg-black/70 hover:bg-black/90 border border-[#f7d58b]/60 font-pixel text-[10px] text-[#f7d58b] cursor-pointer transition-all shadow-lg"
+      >
+        &#9834; PLAY START THEME
+      </button>
+    </div>
+
+    <!-- Bottom-Center Title & Menu Buttons -->
+    <div class="relative z-10 w-full max-w-xl px-6 pb-10 sm:pb-12 text-center">
+      <p class="font-pixel text-[10px] sm:text-xs text-purple-300 tracking-[0.28em] mb-2" style="text-shadow: 0 2px 8px #000;">
+        SIX STONES &bull; ONE DESTINY
+      </p>
+      <h1
+        class="font-retro text-2xl sm:text-4xl text-[#f7d58b] tracking-wider mb-6 leading-tight"
+        style="text-shadow: 0 0 24px rgba(192, 132, 252, 0.75), 0 4px 12px rgba(0, 0, 0, 0.95);"
+      >
+        INFINITY QUEST
+      </h1>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+        <button
+          id="btnStartNewGame"
+          class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-[#f7d58b] text-[#050308] font-retro text-xs hover:brightness-115 active:scale-95 transition-all cursor-pointer shadow-2xl"
+        >
+          START A NEW GAME
+        </button>
+        <button
+          id="btnStartOptions"
+          class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-black/75 hover:bg-black/90 border-2 border-[#f7d58b]/75 text-[#f7d58b] font-retro text-xs active:scale-95 transition-all cursor-pointer shadow-xl"
+        >
+          OPTIONS
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- START SCREEN OPTIONS / HOW TO PLAY MODAL -->
+  <div id="startOptionsModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="pixel-box w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-xl p-5 sm:p-6">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/15">
+        <h2 class="font-retro text-sm sm:text-base text-[#f7d58b]">OPTIONS &amp; HOW TO PLAY</h2>
+        <button id="btnCloseStartOptions" class="font-pixel text-xs text-white/60 hover:text-white px-2 py-1 cursor-pointer">[X]</button>
+      </div>
+
+      <div class="space-y-4 text-xs text-white/85 leading-relaxed">
+        <!-- How to Play -->
+        <div class="p-3.5 rounded-lg bg-white/[0.04] border border-purple-400/35">
+          <h3 class="font-pixel text-[11px] text-purple-300 mb-2">HOW TO PLAY (THE 4-LEVEL SAGA)</h3>
+          <ul class="space-y-1.5 font-sans text-xs text-white/80">
+            <li><strong class="text-purple-200">Level 1 &mdash; The First Conquer:</strong> Confront Loki on the wrecked ship, answer 2 MCU questions for the <em>Space Stone</em>, burn the ship into black space, and answer the Aether's trick question for the bonus <em>Reality Stone</em>.</li>
+            <li><strong class="text-amber-200">Level 2 &mdash; Vormir:</strong> Approach Red Skull with Gamora, intercept her dagger, drag her to the precipice, and claim the <em>Soul Stone</em>.</li>
+            <li><strong class="text-orange-200">Level 3 &mdash; Titan:</strong> Face Doctor Strange's hard mystic trials &amp; 12-arm illusion pose to seize the <em>Time Stone</em> (survive his blast QTE if you miss 2+ questions!).</li>
+            <li><strong class="text-emerald-200">Level 4 &mdash; Wakanda:</strong> Push forward through Wanda's dual scarlet beams with continuous QTEs, answer her 3 questions, reverse time when she shatters Vision's <em>Mind Stone</em>, and perform <strong>The Snap</strong>.</li>
+          </ul>
+        </div>
+
+        <!-- Controls: ArUco + Keyboard -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-lg bg-white/[0.04] border border-emerald-400/35">
+            <h3 class="font-pixel text-[11px] text-emerald-300 mb-2">OPENCV ARUCO CONTROLS</h3>
+            <ul class="space-y-1 font-pixel text-[10px] text-white/80">
+              <li>&bull; <span class="text-[#f7d58b]">ID #0:</span> Hold left/right to walk, raise high to jump</li>
+              <li>&bull; <span class="text-[#f7d58b]">ID #1:</span> Continue / Option 1 / QTE Mash</li>
+              <li>&bull; <span class="text-[#f7d58b]">ID #2:</span> Select Option 2</li>
+              <li>&bull; <span class="text-[#f7d58b]">ID #3:</span> Select Option 3</li>
+            </ul>
+            <p class="mt-2 text-[11px] text-white/60">Enable your webcam anytime via the top-right <strong>Gear Icon &rarr; ENABLE CAM</strong> (printable markers inside).</p>
+          </div>
+
+          <div class="p-3.5 rounded-lg bg-white/[0.04] border border-sky-400/35">
+            <h3 class="font-pixel text-[11px] text-sky-300 mb-2">KEYBOARD &amp; MOUSE CONTROLS</h3>
+            <ul class="space-y-1 font-pixel text-[10px] text-white/80">
+              <li>&bull; <span class="text-sky-200">[A / D] or [&larr; / &rarr;]:</span> Walk Thanos</li>
+              <li>&bull; <span class="text-sky-200">[W / &uarr; / SPACE]:</span> Jump</li>
+              <li>&bull; <span class="text-sky-200">[SPACE / ENTER / CLICK]:</span> Continue &amp; QTE Mash</li>
+              <li>&bull; <span class="text-sky-200">[1 / 2 / 3]:</span> Pick Quiz Option</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Audio & Direct Stage Select -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnOptionsSfx" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 font-pixel text-[10px] text-[#f7d58b] cursor-pointer">
+              SFX: ON
+            </button>
+            <a href="level2.html" class="px-2.5 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 font-pixel text-[10px] text-amber-200">L2: VORMIR</a>
+            <a href="level3.html" class="px-2.5 py-2 rounded-lg bg-orange-500/20 hover:bg-orange-500/35 border border-orange-400/50 font-pixel text-[10px] text-orange-200">L3: TITAN</a>
+            <a href="level4.html" class="px-2.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 font-pixel text-[10px] text-emerald-200">L4: WAKANDA</a>
+          </div>
+          <button id="btnCloseStartOptionsBottom" class="px-5 py-2 rounded-lg bg-[#f7d58b] text-[#020306] font-pixel text-xs font-bold hover:brightness-110 cursor-pointer">
+            BACK
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- TOP BAR: INFINITY GAUNTLET STONES, OBJECTIVE & SETTINGS GEAR -->

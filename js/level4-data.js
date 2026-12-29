@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * LEVEL 4: WAKANDA (FINAL LEVEL) — WANDA + VISION DUAL-BEAM QTE, QUIZ & DOOM END
+ * LEVEL 4: WAKANDA (FINAL LEVEL) — WANDA + VISION DUAL-BEAM, SOUL WORLD & DOOM END
  * ============================================================================
  */
 window.LEVEL4_DATA = {
-  // Full Vormir OST ("Even for You") from 0:00 during gameplay
+  // Full Vormir OST ("Even for You") from 0:00 during gameplay & Soul World
   GAMEPLAY_OST_ID: 'TXESYfjMGqc',
   GAMEPLAY_OST_START: 0,
   // Post-credits End Screen OST ("The End Of The World" — Avengers: Doomsday)
@@ -16,7 +16,7 @@ window.LEVEL4_DATA = {
       subtitle: 'WAKANDA FOREST CLEARING — MIND STONE EXPOSED',
       theme: 'vision',
       cameraTarget: 'vision',
-      text: '"Wanda... it\'s time. You have to destroy the Stone now. He\'s here."',
+      text: '"Wanda... it\'s time. You have to destroy the Stone now. He\'s coming from the ridge."',
       cta: 'CONTINUE →'
     },
     {
@@ -33,7 +33,7 @@ window.LEVEL4_DATA = {
       theme: 'thanos',
       cameraTarget: 'thanos',
       text: '"Step aside, child. Only one Stone remains — and nothing in this universe can stop me from walking through you."',
-      cta: 'ADVANCE ON WANDA →'
+      cta: 'MARCH LEFT ON WANDA →'
     }
   ],
 
@@ -87,7 +87,7 @@ window.LEVEL4_DATA = {
 
   WANDA_SHATTER_DIALOGUE: {
     speaker: 'WANDA MAXIMOFF',
-    subtitle: 'THE MIND STONE IS SHATTERED',
+    subtitle: 'KNOCKED BACK BY THE MIND STONE EXPLOSION',
     theme: 'wanda',
     text: '"You could never."',
     cta: 'CONTINUE →'
@@ -107,5 +107,37 @@ window.LEVEL4_DATA = {
     theme: 'thanos',
     text: '"Power. Space. Reality. Soul. Time. Mind. All six are mine... I am inevitable."',
     cta: 'PREPARE THE SNAP →'
-  }
+  },
+
+  // Post-Snap Orange Soul World Dialogue (Thanos crying with Young Gamora)
+  SOUL_WORLD_DIALOGUES: [
+    {
+      speaker: 'YOUNG GAMORA',
+      subtitle: 'SOUL WORLD — BEYOND THE SNAP',
+      theme: 'soul',
+      text: '"Did you do it?"',
+      cta: 'CONTINUE →'
+    },
+    {
+      speaker: 'THANOS',
+      subtitle: 'THE MAD TITAN — IN TEARS',
+      theme: 'thanos',
+      text: '"Yes."',
+      cta: 'CONTINUE →'
+    },
+    {
+      speaker: 'YOUNG GAMORA',
+      subtitle: 'SOUL WORLD',
+      theme: 'soul',
+      text: '"What did it cost?"',
+      cta: 'CONTINUE →'
+    },
+    {
+      speaker: 'THANOS',
+      subtitle: 'I AM INEVITABLE',
+      theme: 'thanos',
+      text: '"Everything."',
+      cta: 'CONTINUE →'
+    }
+  ]
 };

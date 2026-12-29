@@ -31,6 +31,15 @@
   const objectiveText = document.getElementById('objectiveText');
   const btnMusicToggle = document.getElementById('btnMusicToggle');
 
+  const startScreenOverlay = document.getElementById('startScreenOverlay');
+  const btnStartNewGame = document.getElementById('btnStartNewGame');
+  const btnStartOptions = document.getElementById('btnStartOptions');
+  const btnStartMusicToggle = document.getElementById('btnStartMusicToggle');
+  const startOptionsModal = document.getElementById('startOptionsModal');
+  const btnCloseStartOptions = document.getElementById('btnCloseStartOptions');
+  const btnCloseStartOptionsBottom = document.getElementById('btnCloseStartOptionsBottom');
+  const btnOptionsSfx = document.getElementById('btnOptionsSfx');
+
   const dialogueOverlay = document.getElementById('dialogueOverlay');
   const dialogueCard = document.getElementById('dialogueCard');
   const dialogueSpeaker = document.getElementById('dialogueSpeaker');
@@ -64,26 +73,41 @@
   let tick = 0;
 
   // --------------------------------------------------------------------------
-  // YOUTUBE OST PLAYER — Level 1: Alan Silvestri - Infinity War (a10dXUS3ch0)
+  // YOUTUBE OST PLAYER
+  //   - Start Screen: "It's Been A Long, Long Time" (9-qHDpwrsoI)
+  //   - Level 1 Gameplay: Alan Silvestri - Infinity War (a10dXUS3ch0)
   // --------------------------------------------------------------------------
+  const START_SCREEN_VIDEO_ID = '9-qHDpwrsoI';
+
   const Level1Music = (() => {
     let ytPlayer = null;
     let ytReady = false;
     let wantPlaying = true;
     let userUnlocked = false;
     let isPlaying = false;
+    let currentVideoId = START_SCREEN_VIDEO_ID;
 
     function updateLabel() {
-      if (!btnMusicToggle) return;
-      if (!wantPlaying) {
-        btnMusicToggle.textContent = '♪ OST: OFF';
-        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-white/15 font-pixel text-[10px] text-white/45 cursor-pointer shadow-lg';
-      } else if (isPlaying) {
-        btnMusicToggle.textContent = '♪ INFINITY WAR: ON';
-        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/70 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
-      } else {
-        btnMusicToggle.textContent = '♪ PLAY OST';
-        btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/60 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
+      if (btnMusicToggle) {
+        if (!wantPlaying) {
+          btnMusicToggle.textContent = '♪ OST: OFF';
+          btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-[#090c14]/95 border border-white/15 font-pixel text-[10px] text-white/45 cursor-pointer shadow-lg';
+        } else if (isPlaying) {
+          btnMusicToggle.textContent = '♪ INFINITY WAR: ON';
+          btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/70 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
+        } else {
+          btnMusicToggle.textContent = '♪ PLAY OST';
+          btnMusicToggle.className = 'px-2.5 py-1.5 rounded-lg bg-purple-950/75 border border-purple-400/60 font-pixel text-[10px] text-purple-200 cursor-pointer shadow-lg';
+        }
+      }
+      if (btnStartMusicToggle) {
+        if (!wantPlaying) {
+          btnStartMusicToggle.textContent = '♪ THEME: OFF';
+        } else if (isPlaying) {
+          btnStartMusicToggle.textContent = '♪ THEME: PLAYING';
+        } else {
+          btnStartMusicToggle.textContent = '♪ PLAY START THEME';
+        }
       }
     }
 
@@ -91,9 +115,24 @@
       if (!wantPlaying || !ytReady || !ytPlayer) return;
       try {
         ytPlayer.unMute();
-        ytPlayer.setVolume(58);
+        ytPlayer.setVolume(62);
         ytPlayer.playVideo();
       } catch (_) {}
+    }
+
+    function switchTrack(videoId) {
+      currentVideoId = videoId;
+      wantPlaying = true;
+      userUnlocked = true;
+      if (ytReady && ytPlayer) {
+        try {
+          ytPlayer.unMute();
+          ytPlayer.setVolume(60);
+          ytPlayer.loadVideoById({ videoId, startSeconds: 0 });
+          ytPlayer.playVideo();
+        } catch (_) {}
+      }
+      updateLabel();
     }
 
     function unlockFromGesture() {
@@ -114,19 +153,20 @@
       updateLabel();
     }
 
-    function init() {
+    function init(initialVideoId = START_SCREEN_VIDEO_ID) {
+      currentVideoId = initialVideoId;
       updateLabel();
       window.onYouTubeIframeAPIReady = () => {
         if (!window.YT || !window.YT.Player) return;
         ytPlayer = new window.YT.Player('ytMusicMount', {
           height: '1',
           width: '1',
-          videoId: DATA.YOUTUBE_VIDEO_ID,
+          videoId: currentVideoId,
           playerVars: {
             autoplay: 0,
             controls: 0,
             loop: 1,
-            playlist: DATA.YOUTUBE_VIDEO_ID,
+            playlist: currentVideoId,
             rel: 0,
             modestbranding: 1,
             playsinline: 1,
@@ -156,7 +196,7 @@
       document.head.appendChild(tag);
     }
 
-    return { init, unlockFromGesture, toggle };
+    return { init, unlockFromGesture, toggle, switchTrack };
   })();
 
   function getVoidAetherX() {
@@ -939,8 +979,34 @@
   bindHold('btnTouchRight', 'arrowright');
   bindHold('btnTouchJump', ' ');
 
-  window.addEventListener('pointerdown', () => Level1Music.unlockFromGesture(), { once: true });
+  window.addEventListener('pointerdown', () => Level1Music.unlockFromGesture(), { passive: true });
   if (btnMusicToggle) btnMusicToggle.addEventListener('click', () => Level1Music.toggle());
+  if (btnStartMusicToggle) btnStartMusicToggle.addEventListener('click', () => Level1Music.toggle());
+
+  function beginNewGameFromStartScreen() {
+    if (startScreenOverlay) startScreenOverlay.classList.add('hidden');
+    if (startOptionsModal) startOptionsModal.classList.add('hidden');
+    Level1Music.switchTrack(DATA.YOUTUBE_VIDEO_ID);
+    resetStage1();
+  }
+
+  if (btnStartNewGame) btnStartNewGame.addEventListener('click', beginNewGameFromStartScreen);
+  if (btnStartOptions) {
+    btnStartOptions.addEventListener('click', () => {
+      if (startOptionsModal) startOptionsModal.classList.remove('hidden');
+    });
+  }
+  const closeStartOpts = () => { if (startOptionsModal) startOptionsModal.classList.add('hidden'); };
+  if (btnCloseStartOptions) btnCloseStartOptions.addEventListener('click', closeStartOpts);
+  if (btnCloseStartOptionsBottom) btnCloseStartOptionsBottom.addEventListener('click', closeStartOpts);
+  if (btnOptionsSfx) {
+    btnOptionsSfx.addEventListener('click', (e) => {
+      const muted = AUDIO.toggleMute();
+      e.target.textContent = muted ? 'SFX: OFF' : 'SFX: ON';
+      const soundBtn = document.getElementById('btnSound');
+      if (soundBtn) soundBtn.textContent = muted ? 'AUDIO: OFF' : 'AUDIO: ON';
+    });
+  }
 
   btnIgnitePowerStone.addEventListener('click', triggerPowerStoneBurn);
   btnRestartGame.addEventListener('click', resetStage1);
@@ -970,8 +1036,15 @@
   window.addEventListener('load', () => {
     R.init(canvas);
     ARUCO.initMarkers();
-    Level1Music.init();
-    startIntroDialogue();
+    const skipStart = new URLSearchParams(window.location.search).get('skipStart') === '1';
+    if (skipStart && startScreenOverlay) {
+      startScreenOverlay.classList.add('hidden');
+      Level1Music.init(DATA.YOUTUBE_VIDEO_ID);
+      startIntroDialogue();
+    } else {
+      state.phase = 'START_SCREEN';
+      Level1Music.init(START_SCREEN_VIDEO_ID);
+    }
     loop();
   });
 })();

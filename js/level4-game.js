@@ -1,20 +1,20 @@
 /**
  * ============================================================================
- * LEVEL 4: WAKANDA (FINAL LEVEL) — WANDA + VISION DUAL-BEAM QTE, QUIZ & DOOM END
+ * LEVEL 4: WAKANDA (FINAL LEVEL) — RIGHT-TO-LEFT WANDA DUAL-BEAM, BLACKOUT,
+ *   VISIBLE TIME STONE REASSEMBLY, ORANGE SOUL WORLD & IRON MAN / DOOM END SCREEN
  * ============================================================================
  * Sequence:
- *   1. Bright sunlit Wakanda clearing + full Vormir OST (TXESYfjMGqc from 0:00)
- *   2. Space Stone Warp-In -> Intro Dialogue (Vision & Wanda between Thanos & Vision)
- *   3. Walk right into Wanda's dual scarlet beams (blasting Thanos left & Vision right)
- *   4. For EACH of the 3 questions:
- *        - Continuous Push-Forward QTE: rapidly mash to walk forward through Wanda's
- *          crimson beam (pausing lets Wanda push your progress bar back!)
- *        - Wanda asks Question #N (wrong = STRONG blast on Vision, right = LIGHT blast!)
- *   5. Even after all 3 questions, Wanda overloads & shatters Vision's Mind Stone:
- *        "You could never."
- *   6. Thanos uses the Time Stone to reverse time (QTE) -> extracts Mind Stone -> SNAPS!
- *   7. Victory Screen ("I AM INEVITABLE") -> Post-Credits Iron Man / Doom End Screen
- *        with typed text "DOOM WILL RETURN in ...." / "avengers will not" + OST _e2zsZGYQ_g
+ *   1. Sunlit Wakanda woodland clearing + full Vormir OST (TXESYfjMGqc from 0:00)
+ *   2. Thanos warps in from the FAR RIGHT -> walks LEFT toward Wanda & Vision
+ *   3. For EACH of the 3 questions:
+ *        - Continuous Push-Forward QTE (pushing LEFT through Wanda's crimson beam!)
+ *        - Wanda asks Question #N (Wrong = STRONG blast on Vision, Right = LIGHT blast!)
+ *   4. After Question 3: Wanda shatters Vision's Mind Stone -> Shockwave KNOCKS WANDA OFF
+ *      her feet & BLACKS OUT the screen like in the movie -> fades back to Wanda: "You could never."
+ *   5. Thanos uses the Time Stone (QTE) -> Emerald time stream VISIBLY brings Vision back together!
+ *   6. Thanos claims the Mind Stone -> SNAPS -> Pure white flash fades into the Orange Soul World!
+ *   7. Soul World dialogue ("What did it cost?" — "Everything.") with crying Thanos -> FINISH button!
+ *   8. Iron Man / Doom End Screen with OST (_e2zsZGYQ_g) & typed "DOOM WILL RETURN in .... / avengers will not"
  */
 (() => {
   const R = window.Level4Renderer;
@@ -24,13 +24,14 @@
   const QUEST = window.InfinityQuest;
 
   const GRAVITY = 0.62;
-  const SPAWN_PORTAL_X = 155;
-  const ENGAGE_X = 870;
-  const WANDA_X = 1350;
-  const VISION_X = 1525;
+  // Flipped Movie Layout (Image 1): Vision FAR LEFT, Wanda LEFT-CENTER, Thanos enters FAR RIGHT!
+  const VISION_X = 240;
+  const WANDA_X = 435;
+  const ENGAGE_X = 955;
+  const SPAWN_PORTAL_X = 1660;
 
-  // Thanos physically marches closer through Wanda's beam with each QTE stage!
-  const PUSH_CHECKPOINTS = [870, 995, 1115, 1230];
+  // Thanos physically marches LEFTWARD closer through Wanda's crimson beam with each QTE step!
+  const PUSH_CHECKPOINTS = [955, 825, 695, 575];
 
   // DOM References
   const canvas = document.getElementById('gameCanvas');
@@ -57,6 +58,9 @@
   const snapBanner = document.getElementById('snapBanner');
   const btnTheSnap = document.getElementById('btnTheSnap');
 
+  const finishBanner = document.getElementById('finishBanner');
+  const btnFinishGame = document.getElementById('btnFinishGame');
+
   const quizModal = document.getElementById('quizModal');
   const quizSpeakerTag = document.getElementById('quizSpeakerTag');
   const quizProgressTag = document.getElementById('quizProgressTag');
@@ -67,10 +71,6 @@
   const quizActionBtn = document.getElementById('quizActionBtn');
 
   const victoryOverlay = document.getElementById('victoryOverlay');
-  const victorySummaryText = document.getElementById('victorySummaryText');
-  const victoryStoneSummary = document.getElementById('victoryStoneSummary');
-  const btnEnterEndScreen = document.getElementById('btnEnterEndScreen');
-
   const doomEndScreen = document.getElementById('doomEndScreen');
   const doomLine1 = document.getElementById('doomLine1');
   const doomLine2 = document.getElementById('doomLine2');
@@ -85,7 +85,7 @@
 
   // --------------------------------------------------------------------------
   // DUAL-TRACK YOUTUBE OST ENGINE
-  //   - Gameplay: Full Vormir OST (TXESYfjMGqc from 0:00)
+  //   - Gameplay & Soul World: Full Vormir OST (TXESYfjMGqc from 0:00)
   //   - End Screen: Avengers: Doomsday OST (_e2zsZGYQ_g from 0:00)
   // --------------------------------------------------------------------------
   const Level4Music = (() => {
@@ -120,9 +120,7 @@
         player.setVolume(72);
         player.playVideo();
         isPlaying = true;
-      } catch {
-        // Ignore browser autoplay guards until gesture
-      }
+      } catch {}
       updateButtons();
     }
 
@@ -245,22 +243,27 @@
     spawnProgress: 0,
     introIndex: 0,
     wandaQIndex: 0,
+    soulDialogueIndex: 0,
     correctCount: 0,
     wrongCount: 0,
-    // Continuous Push-Forward QTE state (for each question!)
     pushProgress: 0,
     pushStepGain: 12,
     pushDecayPerFrame: 0.20,
-    // Wanda simultaneous dual beams & Vision crack state
     thanosBeamOn: false,
-    visionBlastStrength: 0, // 0 = off, 0.45 = steady, 0.9 = light blast, 1.85 = STRONG blast
+    visionBlastStrength: 0,
     visionBlastPulseTimer: 0,
     visionCrackLevel: 0,
-    // Time Stone Rewind QTE state
+    // Movie explosion knockback + blackout sequence
+    explosionTick: 0,
+    explosionFlash: 0,
+    blackoutAlpha: 0,
+    // Visible Time Stone Reassembly QTE
     rewindTarget: 12,
     rewindClicks: 0,
     rewindProgress: 0,
+    // Snap & Soul World
     snapFlash: 0,
+    inSoulWorld: false,
     cameraX: 0,
     cameraTargetX: 0,
     thanosPose: 'idle',
@@ -274,16 +277,18 @@
     y: R.GROUND_Y,
     vx: 0,
     vy: 0,
-    speed: 4.6,
+    speed: 4.8,
     jumpForce: -11.5,
     onGround: true,
-    facing: 1
+    facing: -1 // Comes from the RIGHT side facing LEFT!
   };
 
   const wanda = {
     x: WANDA_X,
     y: R.GROUND_Y,
-    pose: 'idle' // 'idle' | 'dualBeam' | 'overload' | 'kneeling' | 'pushed'
+    pose: 'idle', // 'idle' | 'dualBeam' | 'overload' | 'knockedDown' | 'pushed'
+    knockOffsetX: 0,
+    knockLiftY: 0
   };
 
   const vision = {
@@ -335,18 +340,20 @@
     }
 
     const objectives = {
-      WARP_IN: 'FINAL LEVEL: WAKANDA — ARRIVING VIA THE SPACE STONE...',
+      WARP_IN: 'FINAL LEVEL: WAKANDA — ARRIVING ON THE RIDGE VIA SPACE STONE...',
       INTRO_DIALOGUE: 'FINAL LEVEL: WAKANDA — WANDA STANDS BETWEEN YOU AND VISION',
-      EXPLORE_WAKANDA: 'MARCH RIGHT THROUGH SUNLIT WAKANDA TOWARD WANDA & VISION',
-      QTE_PUSH: `QTE STEP ${state.wandaQIndex + 1} OF 3 — PUSH THROUGH WANDA'S SCARLET BEAM!`,
+      EXPLORE_WAKANDA: 'MARCH LEFT [A / ←] THROUGH THE FOREST TOWARD WANDA & VISION',
+      QTE_PUSH: `QTE STEP ${state.wandaQIndex + 1} OF 3 — PUSH LEFT THROUGH WANDA'S BEAM!`,
       WANDA_QUIZ: `WANDA'S TRIAL ${state.wandaQIndex + 1} OF 3 — WRONG = STRONG BLAST ON VISION`,
-      WANDA_SHATTER_DIALOGUE: 'WANDA SHATTERED THE MIND STONE — "YOU COULD NEVER."',
+      EXPLOSION_BLACKOUT: 'MIND STONE SHATTERED — SHOCKWAVE!',
+      WANDA_SHATTER_DIALOGUE: 'WANDA KNOCKED BACK — "YOU COULD NEVER."',
       THANOS_TIME_DIALOGUE: 'NOW IS NO TIME AT ALL — IGNITE THE TIME STONE!',
-      QTE_REWIND: 'TIME STONE QTE — REVERSE TIME TO RESTORE VISION!',
+      QTE_REWIND: 'TIME STONE QTE — BRING VISION BACK TOGETHER!',
       MIND_CLAIMED_DIALOGUE: 'ALL SIX INFINITY STONES ASSEMBLED!',
       SNAP_READY: 'ALL SIX STONES READY — SNAP YOUR FINGERS!',
       SNAPPING: 'I AM INEVITABLE...',
-      VICTORY_SCREEN: 'I AM INEVITABLE',
+      SOUL_WORLD_DIALOGUE: 'SOUL WORLD — "WHAT DID IT COST?"',
+      SOUL_WORLD_FINISH: 'I AM INEVITABLE — PRESS FINISH',
       DOOM_END_SCREEN: 'DOOM WILL RETURN...'
     };
     objectiveText.textContent = objectives[state.phase] || 'FINAL LEVEL: WAKANDA';
@@ -356,7 +363,8 @@
     thanos: { card: 'pixel-box-thanos', badge: 'bg-purple-500/25 border-purple-400/70 text-purple-200', btn: 'bg-purple-400 text-[#020306]' },
     wanda: { card: 'pixel-box-aether', badge: 'bg-rose-500/25 border-rose-400/70 text-rose-200', btn: 'bg-rose-400 text-[#020306]' },
     vision: { card: 'pixel-box-strange', badge: 'bg-yellow-500/25 border-yellow-400/60 text-yellow-200', btn: 'bg-yellow-400 text-[#020306]' },
-    time: { card: 'pixel-box-time', badge: 'bg-emerald-500/25 border-emerald-400/70 text-emerald-200', btn: 'bg-emerald-400 text-[#020306]' }
+    time: { card: 'pixel-box-time', badge: 'bg-emerald-500/25 border-emerald-400/70 text-emerald-200', btn: 'bg-emerald-400 text-[#020306]' },
+    soul: { card: 'pixel-box-strange', badge: 'bg-amber-500/25 border-amber-400/70 text-amber-200', btn: 'bg-amber-400 text-[#020306]' }
   };
 
   let activeDialogueHandler = null;
@@ -383,38 +391,43 @@
     dockIdleHint.classList.add('hidden');
     qteBanner.classList.add('hidden');
     snapBanner.classList.add('hidden');
+    if (finishBanner) finishBanner.classList.add('hidden');
     dialogueOverlay.classList.remove('hidden');
   }
 
   function hideDialogue() {
     dialogueOverlay.classList.add('hidden');
     activeDialogueHandler = null;
-    if (!['QTE_PUSH', 'QTE_REWIND', 'SNAP_READY'].includes(state.phase)) {
+    if (!['QTE_PUSH', 'QTE_REWIND', 'SNAP_READY', 'SOUL_WORLD_FINISH', 'EXPLOSION_BLACKOUT'].includes(state.phase)) {
       dockIdleHint.classList.remove('hidden');
     }
   }
 
   // --------------------------------------------------------------------------
-  // LEVEL 4 SEQUENCE:
-  //   WARP -> WALK -> [QTE_PUSH -> WANDA_QUIZ] x3 -> SHATTER ("You could never.")
-  //   -> TIME REWIND QTE -> EXTRACT MIND STONE -> SNAP -> "I AM INEVITABLE" -> DOOM END
+  // 1. RIGHT-SIDE SPACE STONE WARP-IN -> INTRO -> MARCH LEFT TO WANDA
   // --------------------------------------------------------------------------
   function startWarpIn() {
     state.phase = 'WARP_IN';
     state.spawnProgress = 0.001;
-    state.cameraX = 0;
-    state.cameraTargetX = 0;
+    state.inSoulWorld = false;
+    state.explosionFlash = 0;
+    state.blackoutAlpha = 0;
+    state.snapFlash = 0;
     thanos.x = SPAWN_PORTAL_X;
     thanos.y = R.GROUND_Y;
-    thanos.facing = 1;
+    thanos.facing = -1;
+    state.cameraX = clampCamera(SPAWN_PORTAL_X - R.getViewW() * 0.72);
+    state.cameraTargetX = state.cameraX;
     state.thanosPose = 'idle';
     wanda.pose = 'idle';
+    wanda.knockOffsetX = 0;
+    wanda.knockLiftY = 0;
     vision.pose = 'kneeling';
     state.thanosBeamOn = false;
     state.visionBlastStrength = 0;
     state.visionCrackLevel = 0;
     hideDialogue();
-    spawnBurst(SPAWN_PORTAL_X, R.GROUND_Y - 52, ['#38bdf8', '#bae6fd', '#0284c7', '#ffffff'], 34, 1.2, 0.0);
+    spawnBurst(SPAWN_PORTAL_X, R.GROUND_Y - 68, ['#38bdf8', '#bae6fd', '#0284c7', '#ffffff'], 34, 1.2, 0.0);
     updateHUD();
   }
 
@@ -431,18 +444,18 @@
       hideDialogue();
       state.phase = 'EXPLORE_WAKANDA';
       wanda.pose = 'dualBeam';
-      state.visionBlastStrength = 0.40; // Wanda already slowly channeling into Vision!
+      state.visionBlastStrength = 0.42;
       updateHUD();
       return;
     }
 
     if (entry.cameraTarget === 'vision') {
-      state.cameraTargetX = clampCamera(vision.x - R.getViewW() * 0.72);
+      state.cameraTargetX = clampCamera(vision.x - R.getViewW() * 0.25);
     } else if (entry.cameraTarget === 'wanda') {
-      state.cameraTargetX = clampCamera(wanda.x - R.getViewW() * 0.55);
+      state.cameraTargetX = clampCamera(wanda.x - R.getViewW() * 0.35);
       wanda.pose = 'dualBeam';
     } else {
-      state.cameraTargetX = clampCamera(thanos.x - R.getViewW() * 0.25);
+      state.cameraTargetX = clampCamera(thanos.x - R.getViewW() * 0.72);
     }
 
     showDialogue(entry, () => {
@@ -451,22 +464,23 @@
     });
   }
 
-  // CONTINUOUS PUSH-FORWARD QTE FOR EACH QUESTION (Q1, Q2, Q3)
+  // --------------------------------------------------------------------------
+  // 2. CONTINUOUS PUSH-LEFT QTE & WANDA QUIZ LOOP (3 ROUNDS)
+  // --------------------------------------------------------------------------
   function startPushForwardQte() {
     state.phase = 'QTE_PUSH';
     state.pushProgress = 0;
-    // Slightly stiffer resistance if player answered previous questions wrong!
     state.pushStepGain = state.wrongCount > 0 ? 10 : 12.5;
     state.pushDecayPerFrame = 0.20 + state.wandaQIndex * 0.05;
 
     wanda.pose = 'dualBeam';
     state.thanosBeamOn = true;
-    state.visionBlastStrength = 0.50 + state.wandaQIndex * 0.12;
+    state.visionBlastStrength = 0.52 + state.wandaQIndex * 0.12;
     state.thanosPose = 'pushForward';
     thanos.vx = 0;
-    thanos.facing = 1;
+    thanos.facing = -1;
     thanos.x = PUSH_CHECKPOINTS[state.wandaQIndex];
-    state.cameraTargetX = clampCamera((thanos.x + vision.x) * 0.5 - R.getViewW() * 0.5);
+    state.cameraTargetX = clampCamera((vision.x + thanos.x) * 0.5 - R.getViewW() * 0.5);
     state.shakeTimer = 10;
     AUDIO.mindBeam();
 
@@ -488,7 +502,6 @@
   function startWandaQuestion() {
     state.phase = 'WANDA_QUIZ';
     qteBanner.classList.add('hidden');
-    // Wanda continues simultaneously blasting Thanos AND Vision during the question!
     state.thanosBeamOn = true;
     state.visionBlastStrength = 0.55;
     state.thanosPose = 'pushForward';
@@ -521,7 +534,6 @@
     const buttons = quizOptionsContainer.querySelectorAll('button');
     buttons.forEach((b, i) => {
       b.disabled = true;
-      // Never reveal the right answer when wrong — only color the selected button!
       if (i === selectedIdx) {
         b.className = isCorrect
           ? 'w-full text-left px-3.5 py-2.5 rounded-lg bg-emerald-500/25 border border-emerald-400 font-pixel text-xs text-emerald-200 flex items-center gap-2.5'
@@ -530,17 +542,15 @@
     });
 
     if (isCorrect) {
-      // RIGHT ANSWER -> LIGHT BLAST hits Vision!
       AUDIO.correct();
       state.correctCount++;
       state.visionBlastStrength = 0.85;
       state.visionBlastPulseTimer = 42;
       state.visionCrackLevel = Math.min(0.88, state.visionCrackLevel + 0.14);
       state.shakeTimer = 6;
-      spawnBurst(vision.x - 4, R.GROUND_Y - 64, ['#fda4af', '#facc15', '#ffffff'], 16, 1.0, 0.05);
+      spawnBurst(vision.x + 6, R.GROUND_Y - 82, ['#fda4af', '#facc15', '#ffffff'], 16, 1.0, 0.05);
       quizFeedbackText.textContent = `LIGHT BLAST ON VISION — ${q.onCorrectFeedback}`;
     } else {
-      // WRONG ANSWER -> STRONG SCARLET BLAST hits Vision!
       AUDIO.wrong();
       AUDIO.mindBeam();
       state.wrongCount++;
@@ -548,7 +558,7 @@
       state.visionBlastPulseTimer = 60;
       state.visionCrackLevel = Math.min(0.95, state.visionCrackLevel + 0.30);
       state.shakeTimer = 22;
-      spawnBurst(vision.x - 4, R.GROUND_Y - 64, ['#ff2d55', '#e11d48', '#facc15', '#ffffff'], 46, 1.7, 0.05);
+      spawnBurst(vision.x + 6, R.GROUND_Y - 82, ['#ff2d55', '#e11d48', '#facc15', '#ffffff'], 48, 1.8, 0.05);
       quizFeedbackText.textContent = `STRONG BLAST ON VISION! — ${q.onWrongFeedback}`;
     }
 
@@ -568,25 +578,39 @@
       quizActionBtn.onclick = () => {
         AUDIO.dialogueAdvance();
         quizModal.classList.add('hidden');
-        triggerWandaShatterMindStone();
+        startMovieExplosionBlackout();
       };
     }
   }
 
-  // EVEN AFTER ALL 3 QUESTIONS: WANDA BLOWS THE MIND STONE & SAYS "YOU COULD NEVER."
-  function triggerWandaShatterMindStone() {
-    state.phase = 'WANDA_SHATTER_DIALOGUE';
-    wanda.pose = 'kneeling';
-    vision.pose = 'shattered';
+  // --------------------------------------------------------------------------
+  // 3. MIND STONE EXPLOSION KNOCKS WANDA OFF + PITCH-BLACK MOVIE BLACKOUT!
+  // --------------------------------------------------------------------------
+  function startMovieExplosionBlackout() {
+    state.phase = 'EXPLOSION_BLACKOUT';
+    state.explosionTick = 0;
+    state.explosionFlash = 1.0;
+    state.blackoutAlpha = 0;
     state.thanosBeamOn = false;
     state.visionBlastStrength = 0;
     state.visionCrackLevel = 1;
     state.thanosPose = 'idle';
-    state.rewindProgress = 0;
-    state.shakeTimer = 30;
+    vision.pose = 'shattered';
+    wanda.pose = 'knockedDown';
+    wanda.knockOffsetX = 0;
+    wanda.knockLiftY = 0;
+    state.shakeTimer = 36;
+    dockIdleHint.classList.add('hidden');
     AUDIO.eldritchBlast();
-    spawnBurst(vision.x, R.GROUND_Y - 52, ['#facc15', '#fef08a', '#ff2d55', '#ffffff'], 70, 1.9, 0.05);
-    state.cameraTargetX = clampCamera((wanda.x + vision.x) * 0.5 - R.getViewW() * 0.55);
+    spawnBurst(vision.x, R.GROUND_Y - 72, ['#facc15', '#fef08a', '#ff2d55', '#ffffff'], 85, 2.2, 0.04);
+    state.cameraTargetX = clampCamera((vision.x + thanos.x) * 0.5 - R.getViewW() * 0.48);
+    updateHUD();
+  }
+
+  function showWandaAfterBlackout() {
+    state.phase = 'WANDA_SHATTER_DIALOGUE';
+    state.blackoutAlpha = 0;
+    state.explosionFlash = 0;
     updateHUD();
 
     showDialogue(DATA.WANDA_SHATTER_DIALOGUE, () => {
@@ -600,22 +624,24 @@
     });
   }
 
-  // THANOS USES THE TIME STONE TO REVERSE TIME!
+  // --------------------------------------------------------------------------
+  // 4. VISIBLE TIME STONE REWIND QTE -> VISION VISIBLY REASSEMBLES!
+  // --------------------------------------------------------------------------
   function startTimeStoneRewindQte() {
     state.phase = 'QTE_REWIND';
     state.rewindTarget = 12;
     state.rewindClicks = 0;
-    state.rewindProgress = 0.03;
+    state.rewindProgress = 0.05;
     state.thanosPose = 'channelTime';
     AUDIO.timeRewind();
 
     qteCard.className = 'pixel-box-time rounded-xl px-4 py-3 sm:px-5 sm:py-3.5';
     qteLabel.className = 'font-pixel text-[11px] sm:text-xs text-emerald-200 font-bold';
-    qteLabel.textContent = 'TIME STONE QTE: REVERSE TIME TO RESTORE VISION!';
+    qteLabel.textContent = 'TIME STONE QTE: BRING VISION BACK TOGETHER!';
     qteCounterText.textContent = `0 / ${state.rewindTarget}`;
     qteProgressBar.style.width = '0%';
     qteProgressBar.className = 'h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-yellow-200 transition-all duration-75';
-    qteHintText.textContent = 'Rapidly CLICK, mash [SPACE / E], or hold ArUco #1 to turn back time!';
+    qteHintText.textContent = 'Rapidly CLICK, mash [SPACE / E], or hold ArUco #1 to visibly rebuild Vision!';
     btnQteMash.className = 'px-5 py-2 rounded-lg bg-gradient-to-r from-emerald-400 to-yellow-300 text-[#020306] font-pixel text-xs font-bold hover:brightness-115 active:scale-95 transition-transform cursor-pointer shrink-0 shadow-lg';
     btnQteMash.textContent = 'REVERSE TIME! [MASH]';
 
@@ -629,7 +655,7 @@
       state.pushProgress = Math.min(100, state.pushProgress + state.pushStepGain);
       state.shakeTimer = 4;
       AUDIO.step();
-      spawnBurst(thanos.x + 26, R.GROUND_Y - 62, ['#ff2d55', '#38bdf8', '#ffffff'], 8, 1.1, 0.05);
+      spawnBurst(thanos.x - 34, R.GROUND_Y - 82, ['#ff2d55', '#60a5fa', '#ffffff'], 9, 1.1, 0.05);
 
       const startX = PUSH_CHECKPOINTS[state.wandaQIndex];
       const endX = PUSH_CHECKPOINTS[state.wandaQIndex + 1];
@@ -651,7 +677,7 @@
       state.rewindProgress = Math.min(1, state.rewindClicks / state.rewindTarget);
       state.shakeTimer = 5;
       AUDIO.step();
-      spawnBurst(vision.x, R.GROUND_Y - 46, ['#10b981', '#a7f3d0', '#facc15'], 12, 1.1, 0.0);
+      spawnBurst(vision.x, R.GROUND_Y - 62, ['#10b981', '#a7f3d0', '#facc15'], 14, 1.2, 0.0);
 
       const pct = Math.min(100, Math.round(state.rewindProgress * 100));
       qteCounterText.textContent = `${state.rewindClicks} / ${state.rewindTarget}`;
@@ -665,16 +691,14 @@
   }
 
   function extractMindStoneAndPrepareSnap() {
-    // Wanda knocked aside, Vision restored & drained pale grey-white, all 6 Stones seated!
-    wanda.pose = 'pushed';
     vision.pose = 'drained';
     state.rewindProgress = 0;
     state.stones.mind = true;
     state.thanosPose = 'sixStoneSurge';
-    thanos.x = WANDA_X + 60;
+    thanos.x = VISION_X + 115;
     state.shakeTimer = 26;
     AUDIO.stoneGet();
-    spawnBurst(thanos.x + 24, R.GROUND_Y - 82, ['#c084fc', '#38bdf8', '#ff3b5c', '#f59e0b', '#10b981', '#facc15'], 68, 1.65, 0.02);
+    spawnBurst(thanos.x - 28, R.GROUND_Y - 104, ['#c084fc', '#38bdf8', '#ff3b5c', '#f59e0b', '#10b981', '#facc15'], 74, 1.7, 0.02);
 
     state.phase = 'MIND_CLAIMED_DIALOGUE';
     updateHUD();
@@ -699,31 +723,42 @@
     state.snapFlash = 0.01;
     state.shakeTimer = 22;
     AUDIO.theSnap();
-    spawnBurst(thanos.x + 24, R.GROUND_Y - 82, ['#ffffff', '#facc15', '#c084fc', '#38bdf8', '#ff3b5c', '#10b981'], 80, 2.0, 0.0);
+    spawnBurst(thanos.x - 28, R.GROUND_Y - 104, ['#ffffff', '#facc15', '#c084fc', '#38bdf8', '#ff3b5c', '#10b981'], 85, 2.0, 0.0);
     updateHUD();
   }
 
-  function showVictoryScreen() {
-    state.phase = 'VICTORY_SCREEN';
-    updateHUD();
-
+  // --------------------------------------------------------------------------
+  // 5. POST-SNAP ORANGE SOUL WORLD (Crying Thanos & Young Gamora -> FINISH!)
+  // --------------------------------------------------------------------------
+  function enterSoulWorldDialogue() {
+    state.inSoulWorld = true;
+    state.phase = 'SOUL_WORLD_DIALOGUE';
+    state.soulDialogueIndex = 0;
     QUEST.completeStage4({ stones: state.stones });
-
-    victorySummaryText.textContent = `You pushed through Wanda's chaos magic across all 3 trials (${state.correctCount} / 3 correct), reversed the shattered Mind Stone with the Time Stone, and snapped your fingers with all six Infinity Stones.`;
-
-    victoryStoneSummary.innerHTML = `
-      <div class="flex justify-between text-purple-300"><span>&bull; POWER STONE:</span><span>SEATED</span></div>
-      <div class="flex justify-between text-sky-300"><span>&bull; SPACE STONE:</span><span>SEATED (LEVEL 1)</span></div>
-      <div class="flex justify-between text-rose-300"><span>&bull; REALITY STONE:</span><span>SEATED</span></div>
-      <div class="flex justify-between text-amber-300"><span>&bull; SOUL STONE:</span><span>SEATED (LEVEL 2: VORMIR)</span></div>
-      <div class="flex justify-between text-emerald-300"><span>&bull; TIME STONE:</span><span>SEATED (LEVEL 3: TITAN)</span></div>
-      <div class="flex justify-between text-yellow-200 font-bold"><span>&bull; MIND STONE:</span><span>SEATED (LEVEL 4: WAKANDA)</span></div>
-    `;
-
-    victoryOverlay.classList.remove('hidden');
+    updateHUD();
+    showNextSoulWorldLine();
   }
 
-  // POST-CREDITS IRON MAN / DOOM END SCREEN + TYPEWRITER + AVENGERS DOOMSDAY OST!
+  function showNextSoulWorldLine() {
+    const entry = DATA.SOUL_WORLD_DIALOGUES[state.soulDialogueIndex];
+    if (!entry) {
+      hideDialogue();
+      state.phase = 'SOUL_WORLD_FINISH';
+      dockIdleHint.classList.add('hidden');
+      if (finishBanner) finishBanner.classList.remove('hidden');
+      updateHUD();
+      return;
+    }
+
+    showDialogue(entry, () => {
+      state.soulDialogueIndex++;
+      showNextSoulWorldLine();
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // 6. IRON MAN / DOOM END SCREEN + AVENGERS DOOMSDAY OST + TYPEWRITER!
+  // --------------------------------------------------------------------------
   function clearTypewriterTimers() {
     typewriterTimers.forEach((id) => clearTimeout(id));
     typewriterTimers = [];
@@ -732,10 +767,10 @@
   function enterDoomEndScreen() {
     state.phase = 'DOOM_END_SCREEN';
     updateHUD();
-    victoryOverlay.classList.add('hidden');
+    if (finishBanner) finishBanner.classList.add('hidden');
+    if (victoryOverlay) victoryOverlay.classList.add('hidden');
     doomEndScreen.classList.remove('hidden');
 
-    // Switch OST immediately to Avengers: Doomsday (_e2zsZGYQ_g) on this click gesture!
     Level4Music.switchTrack(DATA.END_SCREEN_OST_ID);
 
     clearTypewriterTimers();
@@ -755,7 +790,6 @@
       t += (text1[i - 1] === '.' ? 260 : 95);
     }
 
-    // Pause dramatically before typing line 2!
     t += 1100;
     typewriterTimers.push(setTimeout(() => {
       doomLine1.textContent = text1;
@@ -769,7 +803,6 @@
       t += 115;
     }
 
-    // Gently fade in replay controls once the chills settle
     t += 1400;
     typewriterTimers.push(setTimeout(() => {
       doomReplayBar.classList.remove('opacity-0', 'pointer-events-none');
@@ -790,20 +823,19 @@
           if (target && !target.disabled) target.click();
           else if (!quizActionBtn.classList.contains('hidden') && marker.id === 1) quizActionBtn.click();
         }
-      } else if (['INTRO_DIALOGUE', 'WANDA_SHATTER_DIALOGUE', 'THANOS_TIME_DIALOGUE', 'MIND_CLAIMED_DIALOGUE'].includes(state.phase)) {
+      } else if (['INTRO_DIALOGUE', 'WANDA_SHATTER_DIALOGUE', 'THANOS_TIME_DIALOGUE', 'MIND_CLAIMED_DIALOGUE', 'SOUL_WORLD_DIALOGUE'].includes(state.phase)) {
         if (marker.id === 1 && ARUCO.canTriggerAction()) dialogueContinueBtn.click();
       } else if (['QTE_PUSH', 'QTE_REWIND'].includes(state.phase)) {
         if (marker.id === 1 && tick % 7 === 0) handleQteMash();
       } else if (state.phase === 'SNAP_READY') {
         if (marker.id === 1 && ARUCO.canTriggerAction()) triggerTheSnap();
-      } else if (state.phase === 'VICTORY_SCREEN') {
+      } else if (state.phase === 'SOUL_WORLD_FINISH') {
         if (marker.id === 1 && ARUCO.canTriggerAction()) enterDoomEndScreen();
       }
     }
 
     if (state.shakeTimer > 0) state.shakeTimer--;
 
-    // Settle temporary blast intensity spike back down to steady trickle
     if (state.visionBlastPulseTimer > 0) {
       state.visionBlastPulseTimer--;
       if (state.visionBlastPulseTimer === 0 && (state.phase === 'WANDA_QUIZ' || state.phase === 'QTE_PUSH')) {
@@ -814,17 +846,48 @@
     if (state.phase === 'WARP_IN') {
       state.spawnProgress = Math.min(1, state.spawnProgress + 0.015);
       if (state.spawnProgress > 0.35 && state.spawnProgress < 0.85) {
-        thanos.x += (SPAWN_PORTAL_X + 75 - thanos.x) * 0.08;
+        thanos.x += (SPAWN_PORTAL_X - 80 - thanos.x) * 0.08;
       }
       if (state.spawnProgress >= 1) startIntroDialogue();
       return;
     }
 
+    // Movie Shockwave Explosion -> Knocks Wanda back off her feet -> Pitch-Black Blackout -> Fade Back In!
+    if (state.phase === 'EXPLOSION_BLACKOUT') {
+      state.explosionTick++;
+      state.cameraX += (state.cameraTargetX - state.cameraX) * 0.10;
+
+      // Phase A (ticks 0..38): Shockwave blasts Wanda flying backward across the clearing!
+      if (state.explosionTick <= 38) {
+        const p = state.explosionTick / 38;
+        wanda.knockOffsetX = 145 * (1 - Math.pow(1 - p, 2));
+        wanda.knockLiftY = Math.sin(p * Math.PI) * 58;
+        state.explosionFlash = Math.max(0, 1 - p * 1.4);
+      }
+      // Phase B (ticks 32..64): Screen cuts/fades straight to PITCH-BLACK like the movie!
+      if (state.explosionTick >= 32 && state.explosionTick < 62) {
+        state.blackoutAlpha = Math.min(1, (state.explosionTick - 32) / 14);
+      }
+      // Phase C (ticks 62..130): Hold dramatic pitch-black silence (~1.1s)!
+      else if (state.explosionTick >= 62 && state.explosionTick < 130) {
+        state.blackoutAlpha = 1;
+        wanda.knockOffsetX = 145;
+        wanda.knockLiftY = 0;
+      }
+      // Phase D (ticks 130..168): Slowly fade back in onto the smoking forest clearing!
+      else if (state.explosionTick >= 130 && state.explosionTick < 168) {
+        state.blackoutAlpha = Math.max(0, 1 - (state.explosionTick - 130) / 38);
+      }
+      else if (state.explosionTick >= 168) {
+        showWandaAfterBlackout();
+      }
+      return;
+    }
+
     if (state.phase === 'QTE_PUSH') {
-      state.cameraTargetX = clampCamera((thanos.x + vision.x) * 0.5 - R.getViewW() * 0.5);
+      state.cameraTargetX = clampCamera((vision.x + thanos.x) * 0.5 - R.getViewW() * 0.5);
       state.cameraX += (state.cameraTargetX - state.cameraX) * 0.09;
 
-      // Wanda's simultaneous beam continuously pushes back if you stop mashing!
       if (state.pushProgress > 0) {
         state.pushProgress = Math.max(0, state.pushProgress - state.pushDecayPerFrame);
         const startX = PUSH_CHECKPOINTS[state.wandaQIndex];
@@ -835,37 +898,43 @@
         qteProgressBar.style.width = `${pct}%`;
       }
 
-      // Steady crack particles on Vision & pushback sparks on Thanos!
       if (tick % 6 === 0) {
-        spawnBurst(thanos.x + 26, R.GROUND_Y - 62, ['#ff2d55', '#fda4af'], 2, 0.8, 0.06);
-        spawnBurst(vision.x - 4, R.GROUND_Y - 64, ['#ff2d55', '#facc15'], 2, 0.7, 0.05);
+        spawnBurst(thanos.x - 34, R.GROUND_Y - 82, ['#ff2d55', '#60a5fa'], 2, 0.85, 0.06);
+        spawnBurst(vision.x + 6, R.GROUND_Y - 82, ['#ff2d55', '#facc15'], 2, 0.75, 0.05);
       }
       return;
     }
 
     if (state.phase === 'WANDA_QUIZ') {
-      state.cameraTargetX = clampCamera((thanos.x + vision.x) * 0.5 - R.getViewW() * 0.5);
+      state.cameraTargetX = clampCamera((vision.x + thanos.x) * 0.5 - R.getViewW() * 0.5);
       state.cameraX += (state.cameraTargetX - state.cameraX) * 0.09;
       if (tick % 7 === 0) {
-        spawnBurst(vision.x - 4, R.GROUND_Y - 64, ['#ff2d55', '#facc15'], 2, 0.7, 0.05);
+        spawnBurst(vision.x + 6, R.GROUND_Y - 82, ['#ff2d55', '#facc15'], 2, 0.75, 0.05);
       }
       return;
     }
 
     if (state.phase === 'QTE_REWIND') {
       state.cameraX += (state.cameraTargetX - state.cameraX) * 0.09;
+      if (tick % 5 === 0) {
+        spawnBurst(vision.x, R.GROUND_Y - 62, ['#10b981', '#a7f3d0'], 2, 0.8, 0.0);
+      }
       return;
     }
 
     if (state.phase === 'SNAPPING') {
       state.snapFlash = Math.min(1.25, state.snapFlash + 0.032);
       if (state.snapFlash >= 1.2) {
-        showVictoryScreen();
+        enterSoulWorldDialogue();
       }
       return;
     }
 
-    if (['INTRO_DIALOGUE', 'WANDA_SHATTER_DIALOGUE', 'THANOS_TIME_DIALOGUE', 'MIND_CLAIMED_DIALOGUE', 'SNAP_READY'].includes(state.phase)) {
+    if (state.inSoulWorld && state.snapFlash > 0) {
+      state.snapFlash = Math.max(0, state.snapFlash - 0.025);
+    }
+
+    if (['INTRO_DIALOGUE', 'WANDA_SHATTER_DIALOGUE', 'THANOS_TIME_DIALOGUE', 'MIND_CLAIMED_DIALOGUE', 'SNAP_READY', 'SOUL_WORLD_DIALOGUE', 'SOUL_WORLD_FINISH'].includes(state.phase)) {
       state.cameraX += (state.cameraTargetX - state.cameraX) * 0.09;
       return;
     }
@@ -894,7 +963,7 @@
         AUDIO.jump();
       }
 
-      thanos.x = Math.max(45, Math.min(ENGAGE_X + 10, thanos.x + thanos.vx));
+      thanos.x = Math.max(ENGAGE_X - 10, Math.min(R.WORLD_W - 60, thanos.x + thanos.vx));
       thanos.vy += GRAVITY;
       thanos.y += thanos.vy;
       if (thanos.y >= R.GROUND_Y) {
@@ -903,18 +972,18 @@
         thanos.onGround = true;
       }
 
-      const desiredCam = clampCamera(thanos.x - R.getViewW() * 0.35);
+      const desiredCam = clampCamera(thanos.x - R.getViewW() * 0.62);
       state.cameraX += (desiredCam - state.cameraX) * 0.14;
 
-      if (thanos.x >= ENGAGE_X) {
+      if (thanos.x <= ENGAGE_X) {
         startPushForwardQte();
       }
     }
   }
 
   function render() {
-    const shakeX = state.shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 8) : 0;
-    const shakeY = state.shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 6) : 0;
+    const shakeX = state.shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 9) : 0;
+    const shakeY = state.shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 7) : 0;
 
     R.renderScene({
       camX: state.cameraX,
@@ -931,7 +1000,10 @@
       visionBlastStrength: state.visionBlastStrength,
       visionCrackLevel: state.visionCrackLevel,
       rewindProgress: state.rewindProgress,
+      explosionFlash: state.explosionFlash,
+      blackoutAlpha: state.blackoutAlpha,
       snapFlash: state.snapFlash,
+      inSoulWorld: state.inSoulWorld,
       shakeX,
       shakeY
     });
@@ -948,6 +1020,7 @@
     clearTypewriterTimers();
     state.introIndex = 0;
     state.wandaQIndex = 0;
+    state.soulDialogueIndex = 0;
     state.correctCount = 0;
     state.wrongCount = 0;
     state.pushProgress = 0;
@@ -955,20 +1028,27 @@
     state.visionBlastStrength = 0;
     state.visionBlastPulseTimer = 0;
     state.visionCrackLevel = 0;
+    state.explosionTick = 0;
+    state.explosionFlash = 0;
+    state.blackoutAlpha = 0;
     state.rewindClicks = 0;
     state.rewindProgress = 0;
     state.snapFlash = 0;
+    state.inSoulWorld = false;
     state.thanosPose = 'idle';
     state.shakeTimer = 0;
     state.particles = [];
     state.stones = loadInitialStones();
     wanda.pose = 'idle';
+    wanda.knockOffsetX = 0;
+    wanda.knockLiftY = 0;
     vision.pose = 'kneeling';
 
     quizModal.classList.add('hidden');
     qteBanner.classList.add('hidden');
     snapBanner.classList.add('hidden');
-    victoryOverlay.classList.add('hidden');
+    if (finishBanner) finishBanner.classList.add('hidden');
+    if (victoryOverlay) victoryOverlay.classList.add('hidden');
     doomEndScreen.classList.add('hidden');
 
     Level4Music.switchTrack(DATA.GAMEPLAY_OST_ID);
@@ -999,7 +1079,7 @@
       return;
     }
 
-    if (['INTRO_DIALOGUE', 'WANDA_SHATTER_DIALOGUE', 'THANOS_TIME_DIALOGUE', 'MIND_CLAIMED_DIALOGUE'].includes(state.phase)) {
+    if (['INTRO_DIALOGUE', 'WANDA_SHATTER_DIALOGUE', 'THANOS_TIME_DIALOGUE', 'MIND_CLAIMED_DIALOGUE', 'SOUL_WORLD_DIALOGUE'].includes(state.phase)) {
       if ((k === 'enter' || k === ' ') && !dialogueOverlay.classList.contains('hidden')) {
         e.preventDefault();
         dialogueContinueBtn.click();
@@ -1013,7 +1093,7 @@
       return;
     }
 
-    if (state.phase === 'VICTORY_SCREEN' && (k === ' ' || k === 'enter')) {
+    if (state.phase === 'SOUL_WORLD_FINISH' && (k === ' ' || k === 'enter')) {
       e.preventDefault();
       enterDoomEndScreen();
     }
@@ -1035,7 +1115,7 @@
 
   btnQteMash.addEventListener('click', handleQteMash);
   btnTheSnap.addEventListener('click', triggerTheSnap);
-  btnEnterEndScreen.addEventListener('click', enterDoomEndScreen);
+  if (btnFinishGame) btnFinishGame.addEventListener('click', enterDoomEndScreen);
   btnRestartLevel4.addEventListener('click', resetLevel4);
 
   document.getElementById('btnGearSettings').addEventListener('click', () => settingsDrawer.classList.toggle('hidden'));
