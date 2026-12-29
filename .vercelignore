@@ -1,0 +1,6 @@
+server.py
+generate_markers.py
+requirements.txt
+__pycache__/
+*.pyc
+README.md
